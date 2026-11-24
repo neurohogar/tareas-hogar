@@ -1,3 +1,8 @@
+# mutation-stamp: sha256=be7dd5ee2c54f5d4d9b83d5100214f114b6daed7bc509b8bb038fe5a41b2db61
+# acceptance-mutation-manifest-begin
+# {"version":1,"tested_at":"2026-11-24T21:04:33.944392765Z","feature_name":"Version label","feature_path":"features/version-label.feature","background_hash":"74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b","implementation_hash":"sha256:bfbda250d8336bcb4975eadbf01863627e61c6931b906bc3b700d80e662fbed1","scenarios":[{"index":0,"name":"Version label 1","scenario_hash":"e2473d28d995eb1712b2a3ee186b762eeae846d40d988b04c66f62772d10c482","mutation_count":25,"result":{"Total":25,"Killed":25,"Survived":0,"Errors":0},"tested_at":"2026-11-24T21:04:33.944392765Z"}]}
+# acceptance-mutation-manifest-end
+
 # Spec §6.8 (A version). How a version is shown: its number and the date and
 # time of the build, in local time, with the month in words and 24 h time. The number
 # comes from the build (the count of commits of the history that is built, D20), so

@@ -1,3 +1,8 @@
+# mutation-stamp: sha256=76d541272e795e9777860fbeeee7fe849194f972a5925fb133a56833d815ebfe
+# acceptance-mutation-manifest-begin
+# {"version":1,"tested_at":"2026-11-24T21:04:53.625149982Z","feature_name":"Update outcome","feature_path":"features/update-outcome.feature","background_hash":"74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b","implementation_hash":"sha256:ef29946dcd5659e0d97c71d682b629e9824c18a5f4414970bef11697a310216b","scenarios":[{"index":0,"name":"Update outcome 1","scenario_hash":"75fde190ec9da7260c04d5a6f1b639b57973f05f127707d128618c90519570cb","mutation_count":15,"result":{"Total":15,"Killed":15,"Survived":0,"Errors":0},"tested_at":"2026-11-24T21:04:53.625149982Z"},{"index":1,"name":"Update outcome 2","scenario_hash":"e4aa70317d1d095008b7f092b65cd212cdef71139fa1ccdb6a491be73ec103ab","mutation_count":7,"result":{"Total":7,"Killed":7,"Survived":0,"Errors":0},"tested_at":"2026-11-24T21:04:53.625149982Z"},{"index":2,"name":"Update outcome 3","scenario_hash":"bacae4ad92444a504e07651af71119214eb3086e59281556fc6bd95f6a8c279e","mutation_count":3,"result":{"Total":3,"Killed":3,"Survived":0,"Errors":0},"tested_at":"2026-11-24T21:04:53.625149982Z"},{"index":3,"name":"Update outcome 4","scenario_hash":"74b37d5205527225ed8f784999b482694eeea7daa52ed7702d1b2f4d0650b3e6","mutation_count":2,"result":{"Total":2,"Killed":2,"Survived":0,"Errors":0},"tested_at":"2026-11-24T21:04:53.625149982Z"}]}
+# acceptance-mutation-manifest-end
+
 # Spec §6.8 (How long it lasts, When the download finishes on the update screen,
 # «Continuar sin actualizar», If the download fails), §6.6 and §7 (what the device remembers of a
 # cap with Noto not downloaded). How the update screen ends: it has no cap; it stays until the

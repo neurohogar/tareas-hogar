@@ -114,7 +114,8 @@ export function versionDialogRows(facts: VersionDialogFacts): { label: VersionDi
 		if (line === 'Actual') return current;
 		if (line === 'Última') return latest;
 		if (line === 'Estado') return statusText(check);
-		return sizeInText(check.kind === 'newVersion' ? check.download.total : 0);
+		// «Tamaño» is a line only of a new version (versionDialogLines), so the download exists.
+		return sizeInText((check as { download: Download }).download.total);
 	};
 	return versionDialogLines(check).map((label) => ({ label, text: textOf(label) }));
 }

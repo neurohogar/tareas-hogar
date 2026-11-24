@@ -216,7 +216,8 @@ export function isEquivalent(feature: Feature, candidate: Candidate): boolean {
 		return isEquivalentPer(observeFont, feature, scenario, candidate);
 	}
 	if (isScenarioOfUpdateScreen(stepsOf(feature, scenario).map(({ step }) => step.text))) {
-		return isEquivalentPer(observeUpdateScreen, feature, scenario, candidate);
+		// A moment a Then names (the notice is shown or not at it) stays on the same side of the rule: the oracle decides.
+		return isEquivalentWhetherStaysFulfilling(observeUpdateScreen, feature, scenario, candidate);
 	}
 	if (isScenarioOfScreenOfLoading(stepsOf(feature, scenario).map(({ step }) => step.text))) {
 		return isEquivalentPer(observeScreenOfLoading, feature, scenario, candidate);
