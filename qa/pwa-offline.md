@@ -11,8 +11,8 @@ manifest + service worker) and §10 criteria 1, 4 and 6.
 
 Out of scope: the conflict rules between devices (already covered in
 `qa/edit-delete.md`); any visual indicator of "offline" or "pending sync"
-(the spec does not define it: QA neither requires nor forbids it); what happens with a new version of the
-service worker; opening offline without ever having signed in; the look of the icon, the name and the
+(the spec does not define it: QA neither requires nor forbids it); the update screen and the notice of a new version
+(`qa/update-screen.md`); opening offline without ever having signed in; the look of the icon, the name and the
 colors of the manifest (it is only verified that they exist and are valid); the real
 installation on Android (it is verified that the browser considers it
 installable).
@@ -181,7 +181,12 @@ connection once (so that the service worker saves it) without signing in.
 
 1. With the app installed and controlled by the service worker, publish a
    new build (different service worker).
-2. Open the app again: no update notice or question is shown.
-3. After closing and reopening the app, the page is controlled by the new
-   service worker (version observable by the build served) and the data
-   and the session are intact.
+2. Open the app again: the update screen appears (`qa/update-screen.md`,
+   Flow 1) and no other notice or question is shown. Let its download finish:
+   the app restarts by itself.
+3. After the restart the page is controlled by the new service worker (version
+   observable by the build served) and the data and the session are intact.
+   The new service worker does not wait for the next opening to be applied: it
+   is applied through the update screen, or with **Actualizar** of the notice
+   «Hay una versión nueva» after «Continuar sin actualizar»
+   (`qa/update-screen.md`, Flow 2).

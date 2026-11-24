@@ -3,7 +3,7 @@
 Verifies, through the interface only:
 
 - that there is no navigation bar, on the phone or on wide screens: **Pendientes** takes up the whole screen, and the **+** button and the undo notice sit at the bottom edge, without covering the last row (spec §6, **Navigation**; §6.1, **+** button; §5.4);
-- that the **Historial** is opened from the item **Historial** of the **⋮** menu of **Pendientes** (the first of five items, a plain item, always enabled, also with the minimal mode on and with no completions), or directly by its address (§6, §6.1);
+- that the **Historial** is opened from the item **Historial** of the **⋮** menu of **Pendientes** (the first of six items, a plain item, always enabled, also with the minimal mode on and with no completions), or directly by its address (§6, §6.1);
 - that the **Historial** has a **Volver** button in its header that behaves like **Back**, with the history entries that implies, and no **⋮** menu (§6, §6.3);
 - that the header of the **Historial** scrolls with the content, that the last entry is not covered by the undo notice, the "Sin conexión" strip or the bottom edge, and that the panel or the **Borrar** dialog cover **Volver** (§6.3, §6.2);
 - that the undo notice stays on when opening the **Historial** or tapping **Volver** (§5.4);
@@ -27,7 +27,7 @@ Same as `qa/history-undo.md`:
 ## Observable contract
 
 - **No navigation bar**: on both screens there is no `navigation` region and no link named **Pendientes** or **Historial**.
-- **Menu item**: the first item of the **Menú** of **Pendientes**, with accessible name **Historial**, role `menuitem` (no `aria-checked`, no check mark), never disabled (no `disabled`, no `aria-disabled="true"`). The menu has five items in this order: **Historial**, **Modo mínimo**, **Completadas**, **Pausadas**, **Reprogramar vencidas**. Tapping **Historial** closes the menu, opens the **Historial** (address `/history`) and shows no message.
+- **Menu item**: the first item of the **Menú** of **Pendientes**, with accessible name **Historial**, role `menuitem` (no `aria-checked`, no check mark), never disabled (no `disabled`, no `aria-disabled="true"`). The menu has six items in this order: **Historial**, **Modo mínimo**, **Completadas**, **Pausadas**, **Reprogramar vencidas**, **Versión**. Tapping **Historial** closes the menu, opens the **Historial** (address `/history`) and shows no message.
 - **Volver**: in the header of the **Historial**, a button with accessible name **Volver** (an arrow) to the left of the heading **Historial**, the same on the phone and on the wide screen. The **Historial** has no **Menú** button.
 - **Bottom edge**: "at the bottom edge" means the bottom of the **+** button, of the undo notice (role `status`) or of the "Sin conexión" strip is at the bottom of the viewport (`boundingBox`), with nothing between it and the edge; "does not cover" means that, scrolled to the end, the last row or entry is wholly above the top of the element that sits at the bottom edge.
 - **Back / Forward**: the browser buttons (`page.goBack()`, `page.goForward()`).
@@ -41,13 +41,13 @@ Same as `qa/history-undo.md`:
 Precondition: session started, clock at `2026-07-15T08:00:00`.
 
 1. On the phone, open `/`: there is no navigation bar and no link **Pendientes** or **Historial**; the empty list takes up the screen down to the bottom edge, and the **+** button sits at the bottom edge.
-2. Tap **Menú**: five items, in this order: **Historial**, **Modo mínimo**, **Completadas**, **Pausadas**, **Reprogramar vencidas**. **Historial** has no check mark and is enabled. Tap outside the menu: it closes and nothing changed.
+2. Tap **Menú**: six items, in this order: **Historial**, **Modo mínimo**, **Completadas**, **Pausadas**, **Reprogramar vencidas**, **Versión**. **Historial** has no check mark and is enabled. Tap outside the menu: it closes and nothing changed.
 3. Open the menu and tap **Historial**: the menu closes, the address is `/history`, the heading **Historial** and the text "Todavía no completaste nada" are seen, there is no navigation bar and no **Menú** button.
 4. Tap **Volver**: **Pendientes** is shown at `/`. Tap **Forward**: the **Historial** is shown again; tap **Volver** again.
 5. Open the menu, tap **Historial** and tap **Back**: **Pendientes** is shown. Tap **Forward**: the **Historial** is shown again.
 6. Open the menu, tap **Historial**, tap **Volver** and tap **Forward**: the **Historial** is shown again.
-7. Repeat 1 to 6 on the wide screen: the same five items, the same **Volver** to the left of the heading, no bar.
-8. Create `Regar` and complete it: the menu has the same five items and **Historial** shows one entry.
+7. Repeat 1 to 6 on the wide screen: the same six items, the same **Volver** to the left of the heading, no bar.
+8. Create `Regar` and complete it: the menu has the same six items and **Historial** shows one entry.
 
 ### Flow 2: the Historial opened directly
 
@@ -77,6 +77,7 @@ Precondition: session started, clock at `2026-07-15T08:00:00`, phone.
 3. Complete a task from **Pendientes**, tap **Historial** in the menu with the notice open and scroll to the end: the last entry is not covered by the notice. Advance the clock so the notice closes.
 4. With the connection cut (the "Sin conexión" strip is shown), scroll the **Historial** and **Pendientes** to the end: the last entry or row is not covered by the strip, and the strip and the **+** button do not overlap each other.
 5. Repeat 1 and 2 on the wide screen.
+6. With the «Hay una versión nueva» notice also shown, alone or stacked above the undo notice, the last row and the last entry are still not covered (`qa/update-screen.md`, Flow 8).
 
 ### Flow 5: /anotaciones opens Pendientes
 

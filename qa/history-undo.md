@@ -37,7 +37,7 @@ Reference week: Monday 2026-07-13, Tuesday 14, Wednesday 15, Thursday 16, Friday
 
 - **Pendientes row and panel**: the contracts of `qa/recurring-relative.md`, `qa/recurring-calendar.md`, `qa/one-off.md`, `qa/edit-delete.md` and `qa/show-completed.md` (completed or not completed).
 - **Navigation**: there is no navigation bar (no `navigation` region, no link **Pendientes** or **Historial**).
-  - The **Historial** is opened with the first item of the **Menú** (**⋮**) of **Pendientes**, named **Historial** (role `menuitem`); the menu closes and the address is `/history`.
+  - The **Historial** is opened with the first item of the **Menú** (**⋮**) of **Pendientes**, named **Historial** (role `menuitem`); the menu closes and the address is `/history`. The menu has six items (the last one is **Versión**, `qa/update-screen.md`): items are found by their name, never by their position.
   - The **Historial** header has a button **Volver** (an arrow) to the left of the heading **Historial**; tapping it shows **Pendientes** at `/`.
   - Opening `/history` directly (or reloading there) shows the Historial.
 - **Notice**: a region with role `status`.

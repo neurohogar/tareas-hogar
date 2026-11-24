@@ -2,7 +2,7 @@
 
 Verifies, through the interface only:
 
-- that the **⋮** menu («Menú») of **Pendientes** has five items, in this order: **Historial**, **Modo mínimo**, **Completadas**, **Pausadas**, **Reprogramar vencidas**, with no other item;
+- that the **⋮** menu («Menú») of **Pendientes** has six items, in this order: **Historial**, **Modo mínimo**, **Completadas**, **Pausadas**, **Reprogramar vencidas**, **Versión**, with no other item (the last one is in `qa/update-screen.md`);
 - that **Completadas** (**Mostrar completadas**) and **Pausadas** (**Mostrar pausadas**) are on/off items like **Modo mínimo**: a check mark when on, tapping one acts at that moment, without confirmation, and closes the menu;
 - that the three on/off items are always enabled, also with the minimal mode on and with nothing to show, and that the menu always looks the same;
 - that nothing outside the menu shows the value of **Completadas** or **Pausadas** (there are no checks above the list);
@@ -45,7 +45,7 @@ Reference week: Monday 2026-07-13, Tuesday 14, Wednesday 15, Thursday 16, Friday
 
 Precondition: empty list, clock at `2026-07-15T08:00:00` (Wednesday), mode off.
 
-1. In **Pendientes** there are no check boxes above the list. Tap **Menú**: a menu opens with five items, in this order: **Historial**, **Modo mínimo**, **Completadas**, **Pausadas** and **Reprogramar vencidas**. **Historial** has no check mark and the next three have no check mark (`aria-checked="false"`) and are enabled. Nothing else is in the menu. Tap outside it: it closes and nothing changed.
+1. In **Pendientes** there are no check boxes above the list. Tap **Menú**: a menu opens with six items, in this order: **Historial**, **Modo mínimo**, **Completadas**, **Pausadas**, **Reprogramar vencidas** and **Versión**. **Historial** and **Versión** have no check mark and are enabled; **Modo mínimo**, **Completadas** and **Pausadas** have no check mark (`aria-checked="false"`) and are enabled. Nothing else is in the menu. Tap outside it: it closes and nothing changed.
 2. Create `Cambiar foco` (**No se repite**, no due date), `Regar` (**Intervalo** every `2` **días**) and `Sacar la basura` (**Días de la semana** `sábado`). At `08:05`, tap the **Regar** checkbox: its row disappears.
 3. Open the menu and tap **Completadas**: the menu closes at once, with no confirmation or message. The list is **Cambiar foco**, **Sacar la basura**, **Regar** (the completed recurring task, struck through, at the end). Nothing above the list or in the header shows that **Completadas** is on.
 4. Open the menu: **Completadas** has the check mark (`aria-checked="true"`); **Modo mínimo** and **Pausadas** do not. Tap **Completadas**: the menu closes and **Regar** has no row again.
@@ -95,4 +95,4 @@ Precondition: empty list, clock stopped at `2026-07-15T08:00:00`. **Completadas*
 Precondition: empty list, clock at `2026-07-15T08:00:00`, phone viewport (`390x844`).
 
 1. Create `Tarea uno`, `Tarea dos` and `Tarea tres` (**No se repite**, no due date), each with the first step `Primero` and one more step `Segundo`. Each row has a **Hecho** button.
-2. Tap **Menú**: the menu opens with its five items. For each item, the element seen at a point of the item (at its left, not at its center, which falls to the right of the row buttons) belongs to the menu: no row, and no button of a row (**Hecho**), is painted over the menu and the list is not seen through it.
+2. Tap **Menú**: the menu opens with its six items. For each item, the element seen at a point of the item (at its left, not at its center, which falls to the right of the row buttons) belongs to the menu: no row, and no button of a row (**Hecho**), is painted over the menu and the list is not seen through it.

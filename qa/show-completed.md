@@ -33,7 +33,7 @@ Reference week: Monday 2026-07-13, Tuesday 14, Wednesday 15, Thursday 16, Friday
 
 ## Observable contract
 
-- **Completadas item**: an element with role `menuitemcheckbox` and accessible name "Completadas" in the menu of the button «Menú». It is different from the row checkboxes (each row's has a name that includes the task title). Nothing outside the menu shows its value.
+- **Completadas item**: an element with role `menuitemcheckbox` and accessible name "Completadas" in the menu of the button «Menú». It is different from the row checkboxes (each row's has a name that includes the task title). Nothing outside the menu shows its value. The menu has six items (the last one is **Versión**, `qa/update-screen.md`): items are found by their name, never by their position.
   - `aria-checked="true"` and check mark = on; `aria-checked="false"` and no mark = off.
 - **List**: "The list is A, B, C" means exactly those rows, from top to bottom. With the item off, a completed task has no row; a completed one-off task has no row either way.
 - **Non-completed row**: row checkbox unchecked; the title in **bold** (computed `font-weight` ≥ 600) and not struck through (computed `text-decoration-line` without `line-through`).

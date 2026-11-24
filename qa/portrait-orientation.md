@@ -5,7 +5,7 @@ the PWA, that the installed app is used in portrait in either direction, on all
 its screens, because the manifest declares it; that opened in a browser tab it
 still rotates with the usual wide layout; that on the computer nothing changes,
 and that someone who already has it installed receives the change with a new
-version, without a notice or a question. Covers spec §6 (Orientation) and §8
+version, through the update screen and without any other notice or question. Covers spec §6 (Orientation) and §8
 (Manifest).
 
 Out of scope: the real rotation of a phone with the installed app (the test
@@ -95,7 +95,12 @@ Precondition: create `Regar` with **Intervalo** every `2` **días**.
 1. With the app installed and controlled by an earlier build, a copy of the
    current one with the manifest without `orientation` (two builds on the same
    origin, as `e2e/versions-support.ts` serves them), publish the current build.
-2. Open the app again: no notice or question is shown.
-3. After closing and reopening, the page is controlled by the new service
-   worker and the manifest it links meets the **Manifest** contract;
-   the data and the session are still intact.
+2. Open the app again: the update screen appears (`qa/update-screen.md`,
+   Flow 1) and no other notice or question is shown. Let its download finish:
+   the app restarts by itself.
+3. After the restart the page is controlled by the new service worker and the
+   manifest it links meets the **Manifest** contract; the data and the session
+   are still intact.
+4. The update screen itself follows the portrait orientation of the installed
+   app: the spy of this procedure records no call to `lock` or `unlock` while it
+   is shown (`qa/update-screen.md`, Flow 11).

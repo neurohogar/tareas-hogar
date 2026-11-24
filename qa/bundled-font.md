@@ -12,7 +12,7 @@ Verifies, through the interface only, that the app is drawn with the **Atkinson 
 - when the loading screen appears, what is seen on it and what it waits for (what decides when it goes away, with all its times, is also in `features/loading-screen.feature`);
 - that an emoji the set does not have is saved and shown anyway.
 
-Covers spec §6 (Bundled font and emoji), §6.2 (the Title field and what the picker offers), §6.6 (Loading screen), §7 (what the app stores to work offline and what lives only on the device) and §8 (the new version arrives by itself; the installation does not depend on the fonts).
+Covers spec §6 (Bundled font and emoji), §6.2 (the Title field and what the picker offers), §6.6 (Loading screen), §7 (what the app stores to work offline and what lives only on the device) and §8 (the new version arrives through the update screen, `qa/update-screen.md`; the installation does not depend on the fonts).
 
 Out of scope: the phone keyboard and the native calendars and lists of a field (the system draws them), and the character-by-character classification and the rejection of a lone skin tone (`features/bundled-font.feature`; the interface cannot produce it).
 
@@ -96,7 +96,7 @@ Each opening starts with the loading screen (see **Open the app**); when the set
 ## Flow 7: new version
 
 1. With the app open on an earlier version, publish the version with the font and the emoji set.
-2. Close the app and open it again: it is drawn with Atkinson and Noto, with no question or notice having appeared at any moment.
+2. Open the app again: the update screen appears and its size includes the fonts and the set (`qa/update-screen.md`, Flow 13). Let its download finish: the app restarts by itself, with no other question or notice at any moment, and it is drawn with Atkinson and Noto. The loading screen after the restart does not wait for them again: it goes away at 0.5 s.
 
 ## Flow 8: the installation does not depend on the font or the set
 
@@ -114,10 +114,10 @@ First installation (each case in a new browser context, with nothing stored):
 
 Update (the earlier version, without the font or the set, as in Flow 7):
 
-8. With the earlier version installed, publish the new version with **Network failure on a file** on the emoji set. Close the app and open it again: the new version is applied, the text is drawn with Atkinson and the emoji with the device ones, with no question or notice at any moment.
-9. Go **Offline** and reload: the app opens just the same, with Atkinson and the device emoji.
-10. Remove the failure and get the connection back: repeat step 3 (they switch to Noto and stay available offline).
-11. Repeat 8 to 10 with **Network failure on a file** on a font file instead of the set: the new version is applied (the emoji are drawn with Noto), the text that uses that file is drawn with the system font, and when the failure is removed it ends up with Atkinson also offline.
+8. With the earlier version installed, publish the new version with **Network failure on a file** on the emoji set. Open the app: the update screen appears and stays with the bar at the percentage it reached and the status «Descargando N %» (the failure does not end it: the download resumes by itself, `qa/update-screen.md`, Flow 5). Tap «Continuar sin actualizar»: the app opens with the earlier version, which has neither the font nor the set (the text is drawn with the system font and the emoji with the device ones), with no other question or notice at any moment.
+9. Go **Offline** and reload: the app opens just the same, with the earlier version.
+10. Remove the failure and get the connection back, and open the app again: the update screen resumes and, when it reaches 100 %, the app restarts in the new version; repeat step 3 (the text is drawn with Atkinson, the emoji switch to Noto and stay available offline).
+11. Repeat 8 to 10 with **Network failure on a file** on a font file instead of the set: the same, and once restarted the text is drawn with Atkinson, also offline.
 
 ## Flow 9: loading screen
 
@@ -130,8 +130,8 @@ What is seen:
 
 When it appears:
 
-5. It appears on opening, on reloading and on opening with a new version, and on both destination screens (`/`, `/history`).
-6. With the app open, send it to the background and come back (open another tab and come back, with `visibilitychange`): it does not appear.
+5. It appears on opening, on reloading and on opening with a new version (where it becomes the update screen once the answer says there is one, `qa/update-screen.md`), and on both destination screens (`/`, `/history`).
+6. With the app open and no new version, send it to the background and come back (open another tab and come back, with `visibilitychange`): the loading screen does not appear (with a new version and nothing open, the update screen can, `qa/update-screen.md`).
 7. Without a session, tap **Entrar con Google** and complete the sign-in: the app goes from the sign-in screen to the app without it appearing.
 
 What it waits for with a session:
@@ -159,9 +159,10 @@ Noto cap remembered per device:
 
 20. With a session and Noto delayed, reach the 10 s cap and enter the app with the device emoji. Without Noto having arrived, reload: with the data ready it goes away at 0.5 s, without waiting for it, and Noto keeps being requested behind.
 21. On a device B with the same account, with Noto delayed: it does wait for it until the cap (what is remembered is not synced). In the Firestore Emulator there is no new document with that data.
-22. Back on the first device, release Noto until it is stored. Publish a version that changes the set and delay it: the next opening waits for it again, until the cap. If it reaches the cap, the following one no longer waits for it.
+22. Back on the first device, release Noto until it is stored. Publish a version that changes the set and delay it: the next opening shows the update screen, which waits for the set with no cap until it is stored or «Continuar sin actualizar» is tapped (`qa/update-screen.md`, Flow 13). What the device remembered is forgotten once Noto is stored, whichever screen stores it.
 23. In a new context, without a session and with Noto delayed, let more than 10 s pass; sign in and reload: that opening with a session does wait for Noto, because the time without a session does not count.
 
 New version:
 
-24. With Atkinson and Noto stored, publish a version that does not change them and open it: there is no new request for those files and the screen goes away at 0.5 s, with Atkinson and Noto.
+24. With Atkinson and Noto stored, publish a version that does not change them and open it: the update screen appears with a size that does not include them; there is no new request for those files and, once the app restarts, the loading screen goes away at 0.5 s, with Atkinson and Noto.
+25. In steps 8 to 12 and 20 to 21 the version is the one already installed: the loading screen also waits, only with a connection, for the answer to «is there a new version?» inside its single 10 s cap (`qa/update-screen.md`, Flow 6); there, with no new version published, the answer is immediate.
