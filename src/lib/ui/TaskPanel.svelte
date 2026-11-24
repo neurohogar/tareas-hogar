@@ -16,6 +16,7 @@
 	import { readRecents, rememberRecent } from '#lib/adapters/recents.ts';
 	import { now as currentTime } from '#lib/adapters/clock.ts';
 	import UnsavedChangesNotice from './UnsavedChangesNotice.svelte';
+	import { registerOpen } from './update.svelte.ts';
 	import TabBar from './TabBar.svelte';
 	import ActionsSection from './ActionsSection.svelte';
 	import WhenSection, { type WindowRow } from './WhenSection.svelte';
@@ -289,9 +290,11 @@
 	onMount(() => {
 		const layer = takeBack(onBackTap);
 		const stopConfirming = confirmOnLeave(hasChangesNow);
+		const stopRegistering = registerOpen('editPanel');
 		return () => {
 			layer.release();
 			stopConfirming();
+			stopRegistering();
 		};
 	});
 </script>
@@ -440,7 +443,8 @@
 		gap: 1.25rem;
 		min-height: 0;
 		overflow-y: auto;
-		padding: 1rem;
+		/* The «Hay una versión nueva» notice does not expire: the end of each tab stays reachable (spec §6.8). */
+		padding: 1rem 1rem calc(1rem + var(--version-reserve, 0px));
 	}
 
 	.save-bar[hidden] {

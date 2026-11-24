@@ -4,6 +4,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
+import { versionNumber, withVersionManifest } from './scripts/version-manifest.ts';
 
 const FONTS_DIR = 'static/fuentes';
 
@@ -14,7 +15,11 @@ const fontFingerprints = Object.fromEntries(
 		.map((name) => [name, createHash('sha256').update(readFileSync(`${FONTS_DIR}/${name}`)).digest('hex').slice(0, 16)])
 );
 
-export default defineConfig({
-	plugins: [sveltekit({ preprocess: vitePreprocess(), adapter: adapter({ fallback: 'index.html' }) })],
-	define: { __FONT_FINGERPRINTS__: JSON.stringify(fontFingerprints) }
+export default defineConfig(({ command }) => {
+	// Spec §6.8: the number of the version is counted from the history; building without it fails.
+	const number = command === 'build' ? versionNumber() : 0;
+	return {
+		plugins: [sveltekit({ preprocess: vitePreprocess(), adapter: withVersionManifest(adapter({ fallback: 'index.html' }), number) })],
+		define: { __FONT_FINGERPRINTS__: JSON.stringify(fontFingerprints), __VERSION_NUMBER__: JSON.stringify(number) }
+	};
 });

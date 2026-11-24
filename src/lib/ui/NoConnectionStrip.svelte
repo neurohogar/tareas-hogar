@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { connectionStrip } from '#lib/core/connection.ts';
 	import { onlineState } from './online.svelte';
+	import { updateScreenShown } from './update.svelte.ts';
+
+	// The update screen shows its own strip (spec §6.8); the one of the session hides while it is open.
+	let { onScreen = false }: { onScreen?: boolean } = $props();
 
 	const online = onlineState();
-	const text = $derived(connectionStrip(online.value));
+	const text = $derived(onScreen || !updateScreenShown() ? connectionStrip(online.value) : undefined);
 
 	// While it is shown, the full-screen panel starts below it.
 	$effect(() => {

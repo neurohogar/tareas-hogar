@@ -35,7 +35,8 @@ main {
 	max-width: 40rem;
 	margin: 0 auto;
 	padding: 1rem 1rem 6rem;
-	padding-bottom: max(6rem, calc(var(--notice-height, 0px) + var(--notice-base, 1.25rem) + 1rem));
+	/* The real height of the notices shown: the undo one and, above it, the version one (spec §6.8). */
+	padding-bottom: max(6rem, calc(var(--notice-height, 0px) + var(--version-reserve, 0px) + var(--notice-base, 1.25rem) + 1rem));
 }
 
 button {

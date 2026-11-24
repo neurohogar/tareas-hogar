@@ -3,6 +3,7 @@
 	import { taskName } from '#lib/core/task-name.ts';
 	import { goto } from '$app/navigation';
 	import { hasEntryBehind, useSession } from './session';
+	import { registerOpen } from './update.svelte.ts';
 
 	const session = useSession();
 	const groups = $derived(history(session.tasks, session.completions, session.now));
@@ -15,6 +16,11 @@
 		if (hasEntryBehind()) window.history.back();
 		else void goto('/', { replaceState: true });
 	}
+
+	// Spec §6.8: the Borrar confirmation counts as something open.
+	$effect(() => {
+		if (toDelete) return registerOpen('historyDeleteConfirmation');
+	});
 
 	function deleteCompletion(entry: HistoryEntry) {
 		toDelete = undefined;

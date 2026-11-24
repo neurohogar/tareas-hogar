@@ -19,6 +19,7 @@
 		removeLoadingScreen,
 		secondsSinceStart
 	} from '#lib/adapters/loading-screen.ts';
+	import { versionAnswered } from './update.svelte.ts';
 	import {
 		loadingScreenLeaves,
 		nextScreenLimit,
@@ -46,7 +47,8 @@
 		atkinson: fonts.atkinson,
 		noto: fonts.noto,
 		online,
-		remembersNotoLimit
+		remembersNotoLimit,
+		versionAnswered: versionAnswered()
 	});
 
 	function leaveIfDue() {

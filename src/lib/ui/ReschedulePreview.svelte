@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { tasksToReschedule, rescheduleEnabled } from '#lib/core/block-reschedule.ts';
 	import { useSession } from './session';
+	import { registerOpen } from './update.svelte.ts';
 
 	// Spec §6.1: the preview of «Reprogramar vencidas». It follows the data and the clock; the core says which tasks go in.
 	let { onClose }: { onClose: () => void } = $props();
@@ -11,7 +12,10 @@
 	const enabled = $derived(rescheduleEnabled(session.tasks, session.completions, session.now, session.minimalMode));
 
 	let box: HTMLDivElement;
-	onMount(() => box.querySelector('button')?.focus());
+	onMount(() => {
+		box.querySelector('button')?.focus();
+		return registerOpen('reschedulePreview');
+	});
 
 	function confirm() {
 		session.reschedule();

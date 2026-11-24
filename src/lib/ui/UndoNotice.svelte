@@ -9,9 +9,12 @@
 		const observer = new ResizeObserver(() => root.setProperty('--notice-height', `${el!.offsetHeight}px`));
 		observer.observe(el);
 		root.setProperty('--notice-height', `${el.offsetHeight}px`);
+		// The «Hay una versión nueva» notice (spec §6.8) sits right above this one, with this gap.
+		root.setProperty('--notice-gap', '0.5rem');
 		return () => {
 			observer.disconnect();
 			root.removeProperty('--notice-height');
+			root.removeProperty('--notice-gap');
 		};
 	});
 </script>

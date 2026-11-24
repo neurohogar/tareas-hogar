@@ -11,12 +11,14 @@
 	import TaskRow from './TaskRow.svelte';
 	import TaskPanel from './TaskPanel.svelte';
 	import ReschedulePreview from './ReschedulePreview.svelte';
+	import VersionDialog from './VersionDialog.svelte';
 	import { markOpenedFromApp, useSession } from './session';
 
 	const session = useSession();
 	let creating = $state(false);
 	let menuOpen = $state(false);
 	let previewing = $state(false);
+	let showingVersion = $state(false);
 	let showCompleted = $state(readShowCompleted());
 	let showPaused = $state(readShowPaused());
 	const rows = $derived(pendingRows(session.tasks, session.completions, session.now, showCompleted, showPaused, session.minimalMode));
@@ -28,6 +30,11 @@
 		if (!canReschedule) return;
 		menuOpen = false;
 		previewing = true;
+	}
+
+	function openVersion() {
+		menuOpen = false;
+		showingVersion = true;
 	}
 
 	function openHistory() {
@@ -91,6 +98,9 @@
 					<button type="button" role="menuitem" class="menu-item" class:disabled={!canReschedule} aria-disabled={!canReschedule ? 'true' : undefined} onclick={openPreview}>
 						<span class="check" aria-hidden="true"></span>Reprogramar vencidas
 					</button>
+					<button type="button" role="menuitem" class="menu-item" onclick={openVersion}>
+						<span class="check" aria-hidden="true"></span>Versión
+					</button>
 				</div>
 			{/if}
 		</div>
@@ -122,6 +132,10 @@
 
 {#if previewing}
 	<ReschedulePreview onClose={() => (previewing = false)} />
+{/if}
+
+{#if showingVersion}
+	<VersionDialog onClose={() => (showingVersion = false)} />
 {/if}
 
 {#if creating}

@@ -5,7 +5,13 @@
 	"hosting": {
 		"public": "build",
 		"ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-		"rewrites": [{ "source": "**", "destination": "/index.html" }]
+		"rewrites": [{ "source": "**", "destination": "/index.html" }],
+		"headers": [
+			{
+				"source": "/_app/version.json",
+				"headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+			}
+		]
 	},
 	"emulators": {
 		"auth": { "port": 9099 },
