@@ -30,11 +30,18 @@ export interface WaitStatus {
 	noto: FontStatus;
 	online: boolean;
 	remembersNotoLimit: boolean;
+	/** The answer to «is there a new version?» (§6.8); without the field, it already arrived. */
+	versionAnswered?: boolean;
 }
 
 /** Spec §6.6, "No espera lo que no va a llegar": a font fails or only arrives over the network. */
 function fontMayStillArrive(font: FontStatus, online: boolean): boolean {
 	return font === 'saved' || (font === 'unsaved' && online);
+}
+
+/** Spec §6.6: the answer about a new version is waited for only with a connection. */
+function answerMayStillArrive(status: WaitStatus): boolean {
+	return status.online && status.versionAnswered === false;
 }
 
 function dataResponded(status: WaitStatus): boolean {
@@ -49,13 +56,14 @@ function openingWithSessionReady(status: WaitStatus): boolean {
 }
 
 function respondedEverythingExpected(status: WaitStatus): boolean {
-	if (fontMayStillArrive(status.atkinson, status.online)) return false;
+	if (fontMayStillArrive(status.atkinson, status.online) || answerMayStillArrive(status)) return false;
 	return status.auth === 'signedOut' || openingWithSessionReady(status);
 }
 
 /**
  * Spec §6.6: the screen leaves with Auth answered and, after the minimum of 0.5 s, when
- * what that opening waits for is ready or on reaching the limit of 10 s.
+ * what that opening waits for (with a connection, also the answer about a new version) is
+ * ready or on reaching the limit of 10 s.
  */
 export function loadingScreenLeaves(status: WaitStatus): boolean {
 	if (status.auth === 'waiting') return false;

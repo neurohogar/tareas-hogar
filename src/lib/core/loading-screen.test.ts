@@ -146,6 +146,51 @@ describe('loadingScreenLeaves: does not wait for what will not arrive', () => {
 	});
 });
 
+describe('loadingScreenLeaves: the answer about a new version', () => {
+	it('with a connection it waits for the answer, with and without a session', () => {
+		expect(loadingScreenLeaves(wait({ versionAnswered: false }))).toBe(false);
+		const withoutSession = { auth: 'signedOut', tasksResponded: false } as const;
+		expect(loadingScreenLeaves(wait({ ...withoutSession, versionAnswered: false }))).toBe(false);
+	});
+
+	it('leaves when the answer arrives', () => {
+		expect(loadingScreenLeaves(wait({ versionAnswered: true }))).toBe(true);
+	});
+
+	it('without the field it counts as answered', () => {
+		expect(loadingScreenLeaves(wait())).toBe(true);
+	});
+
+	it('offline it does not wait for the answer', () => {
+		expect(loadingScreenLeaves(wait({ versionAnswered: false, online: false }))).toBe(true);
+	});
+
+	it('the answer counts toward the limit of 10 s', () => {
+		expect(loadingScreenLeaves(wait({ versionAnswered: false, secondsSinceStart: 9.9 }))).toBe(
+			false
+		);
+		expect(loadingScreenLeaves(wait({ versionAnswered: false, secondsSinceStart: 10 }))).toBe(true);
+	});
+
+	it('the minimum of 0.5 s still applies with the answer arrived', () => {
+		expect(loadingScreenLeaves(wait({ versionAnswered: true, secondsSinceStart: 0.4 }))).toBe(
+			false
+		);
+	});
+
+	it('the answer does not release the data still pending', () => {
+		expect(loadingScreenLeaves(wait({ versionAnswered: true, tasksResponded: false }))).toBe(
+			false
+		);
+	});
+
+	it('the answer is not Noto: it does not change what is remembered of the limit', () => {
+		const atLimit = { secondsSinceStart: 10, versionAnswered: false } as const;
+		expect(notoLimitMemory(wait(atLimit))).toBe(false);
+		expect(notoLimitMemory(wait({ ...atLimit, noto: 'unsaved' }))).toBe(true);
+	});
+});
+
 describe('loadingScreenLeaves: after a limit reached with Noto not downloaded', () => {
 	it('with a session it does not wait for Noto', () => {
 		expect(loadingScreenLeaves(wait({ remembersNotoLimit: true, noto: 'unsaved' }))).toBe(

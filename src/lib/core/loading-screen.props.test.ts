@@ -21,7 +21,8 @@ const wait = fc.record<WaitStatus>({
 	atkinson: font,
 	noto: font,
 	online: fc.boolean(),
-	remembersNotoLimit: fc.boolean()
+	remembersNotoLimit: fc.boolean(),
+	versionAnswered: fc.boolean()
 });
 
 describe('loadingScreenLeaves', () => {
@@ -39,6 +40,26 @@ describe('loadingScreenLeaves', () => {
 		fc.assert(
 			fc.property(wait, fc.double({ min: SCREEN_LIMIT_IN_SECONDS, max: 1000, noNaN: true }), (e, t) => {
 				if (e.auth !== 'waiting') expect(loadingScreenLeaves({ ...e, secondsSinceStart: t })).toBe(true);
+			})
+		);
+	});
+
+	it('online, before the limit it never leaves without the answer about a new version', () => {
+		fc.assert(
+			fc.property(wait, (e) => {
+				if (e.online && e.secondsSinceStart < SCREEN_LIMIT_IN_SECONDS) {
+					expect(loadingScreenLeaves({ ...e, versionAnswered: false })).toBe(false);
+				}
+			})
+		);
+	});
+
+	it('the answer is not Noto: it does not change what is remembered', () => {
+		fc.assert(
+			fc.property(wait, (e) => {
+				expect(notoLimitMemory({ ...e, versionAnswered: false })).toBe(
+					notoLimitMemory({ ...e, versionAnswered: true })
+				);
 			})
 		);
 	});
