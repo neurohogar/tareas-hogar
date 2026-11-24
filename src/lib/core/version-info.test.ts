@@ -10,6 +10,7 @@ import {
 	versionDialogLines,
 	versionDialogButtons,
 	readyToUpdate,
+	versionDialogRows,
 	type VersionCheck
 } from './version-info';
 
@@ -128,5 +129,24 @@ describe('readyToUpdate', () => {
 		expect(readyToUpdate(newVersion(10000, 9999))).toBe(false);
 		expect(readyToUpdate({ kind: 'upToDate' })).toBe(false);
 		expect(readyToUpdate({ kind: 'offline' })).toBe(false);
+	});
+});
+
+describe('versionDialogRows', () => {
+	it('gives each line its text: versions, status and size of the download', () => {
+		const check = { kind: 'newVersion', download: { total: 7200000, stored: 3240000 } } as const;
+		expect(versionDialogRows({ check, current: 'A', latest: 'B' })).toEqual([
+			{ label: 'Actual', text: 'A' },
+			{ label: 'Última', text: 'B' },
+			{ label: 'Estado', text: 'Descargando 45 %' },
+			{ label: 'Tamaño', text: '7,2 MB' }
+		]);
+	});
+
+	it('offline shows only the current version and the status', () => {
+		expect(versionDialogRows({ check: { kind: 'offline' }, current: 'A', latest: 'B' }).map((r) => r.label)).toEqual([
+			'Actual',
+			'Estado'
+		]);
 	});
 });

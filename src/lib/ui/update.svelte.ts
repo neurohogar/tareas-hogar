@@ -7,14 +7,14 @@ import { secondsSinceStart } from '#lib/adapters/loading-screen.ts';
 import { hasInstalledVersion, newVersionAlreadyActive, observeDownload, restartInNewVersion, retryDownload, startDownload } from '#lib/adapters/service-worker.ts';
 import { installedNumber, readLatestVersion } from '#lib/adapters/version.ts';
 import {
-	answerReachesOpening,
 	asksForNewVersion,
-	updateScreenAppears,
+	updateScreenAppearsAt,
+	type AskMoment,
 	updateScreenOnShow,
 	versionNoticeShown,
 	type OpenThing
 } from '#lib/core/update-screen.ts';
-import { downloadComplete, type Download, type VersionCheck } from '#lib/core/version-info.ts';
+import { downloadComplete, versionLabel, type Download, type VersionCheck } from '#lib/core/version-info.ts';
 
 /** A version as the screens show it: its number and the date of its build. */
 export interface Stamp {
@@ -25,6 +25,9 @@ export interface Stamp {
 }
 
 const stampOf = (number: number, version: string): Stamp => ({ number, version, built: new Date(Number(version)) });
+
+/** «Versión 412 · 24 de noviembre de 2026 · 11:20» (§6.8, A version). */
+export const stampLabel = ({ number, built }: Stamp): string => versionLabel(number, built);
 
 export const currentStamp: Stamp = stampOf(installedNumber(), installedVersion);
 
@@ -96,8 +99,6 @@ function onProgress(download: Download, known: boolean): void {
 	if (state.screen && downloadComplete(download)) restartOnce();
 }
 
-type Moment = 'opening' | 'return';
-
 let asking = false;
 
 /** The progress is waited for only until the first message of the worker (or a limit). */
@@ -131,7 +132,7 @@ async function learnLatest(): Promise<boolean> {
 }
 
 /** «Is there a new version?» (§6.8, When it asks), at an opening or a return from the background. */
-async function ask(moment: Moment): Promise<void> {
+async function ask(moment: AskMoment): Promise<void> {
 	if (asking) return;
 	asking = true;
 	try {
@@ -142,7 +143,7 @@ async function ask(moment: Moment): Promise<void> {
 			return;
 		}
 		const found = await learnLatest();
-			if (!found) return;
+		if (!found) return;
 		const progress = firstProgress();
 		const started = await startDownload();
 		if (started) await progress;
@@ -155,9 +156,9 @@ async function ask(moment: Moment): Promise<void> {
 }
 
 /** Spec §6.8: the screen appears with a new version and nothing open (and, on an opening, if the answer was in time). */
-function decide(moment: Moment, installed: boolean, online: boolean): void {
-	const inTime = moment === 'return' || answerReachesOpening(secondsSinceStart());
-	const appears = updateScreenAppears({ hasInstalledVersion: installed, online, newVersion: true, open }) && inTime && !!state.download;
+function decide(moment: AskMoment, installed: boolean, online: boolean): void {
+	const situation = { hasInstalledVersion: installed, online, newVersion: true, open };
+	const appears = updateScreenAppearsAt(moment, secondsSinceStart(), situation) && !!state.download;
 	if (!appears) {
 		state.inBackground = true;
 		return;

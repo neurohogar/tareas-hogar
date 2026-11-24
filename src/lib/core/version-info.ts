@@ -99,3 +99,22 @@ export function versionDialogButtons(check: VersionCheck): ('Actualizar' | 'Cerr
 export function readyToUpdate(check: VersionCheck): boolean {
 	return check.kind === 'newVersion' && downloadComplete(check.download);
 }
+
+/** The versions and the check a «Versión» dialog is built from. */
+export interface VersionDialogFacts {
+	check: VersionCheck;
+	current: string;
+	latest: string;
+}
+
+/** Spec §6.8, The «Versión» dialog: each line to show, with its label and its text. */
+export function versionDialogRows(facts: VersionDialogFacts): { label: VersionDialogLine; text: string }[] {
+	const { check, current, latest } = facts;
+	const textOf = (line: VersionDialogLine): string => {
+		if (line === 'Actual') return current;
+		if (line === 'Última') return latest;
+		if (line === 'Estado') return statusText(check);
+		return sizeInText(check.kind === 'newVersion' ? check.download.total : 0);
+	};
+	return versionDialogLines(check).map((label) => ({ label, text: textOf(label) }));
+}

@@ -1,14 +1,12 @@
 <script lang="ts">
 	import { updateScreenContent } from '#lib/core/update-screen.ts';
-	import { versionLabel } from '#lib/core/version-info.ts';
 	import NoConnectionStrip from './NoConnectionStrip.svelte';
-	import { continueWithoutUpdating, currentStamp, downloadOf, latestStamp } from './update.svelte.ts';
+	import { continueWithoutUpdating, currentStamp, downloadOf, latestStamp, stampLabel } from './update.svelte.ts';
 
 	// Spec §6.8, What the update screen shows: icon, status, bar with its percentage, size, current and latest
 	// version and the button, which is always in view (it is the footer; what is above scrolls if the screen is short).
 	const download = $derived(downloadOf());
 	const content = $derived(download ? updateScreenContent(download) : undefined);
-	const labelOf = ({ number, built }: { number: number; built: Date }) => versionLabel(number, built);
 </script>
 
 <div class="update-screen">
@@ -25,8 +23,8 @@
 			</div>
 			<p class="size">{content.size}</p>
 		{/if}
-		<p class="version">Actual: {labelOf(currentStamp)}</p>
-		<p class="version">Última: {labelOf(latestStamp())}</p>
+		<p class="version">Actual: {stampLabel(currentStamp)}</p>
+		<p class="version">Última: {stampLabel(latestStamp())}</p>
 	</div>
 	<div class="footer">
 		<button type="button" onclick={continueWithoutUpdating}>Continuar sin actualizar</button>

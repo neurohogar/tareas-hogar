@@ -75,6 +75,22 @@ export function answerReachesOpening(answerSecondsSinceStart: number): boolean {
 	return answerSecondsSinceStart < SCREEN_LIMIT_IN_SECONDS;
 }
 
+/** The moments the app asks: an opening or a return from the background. */
+export type AskMoment = 'opening' | 'return';
+
+/**
+ * Spec §6.8, When the update screen appears, on a moment: the situation lets it appear and, on an
+ * opening, the answer arrived in time. A return from the background has no cap.
+ */
+export function updateScreenAppearsAt(
+	moment: AskMoment,
+	answerSecondsSinceStart: number,
+	situation: UpdateSituation
+): boolean {
+	const inTime = moment === 'return' || answerReachesOpening(answerSecondsSinceStart);
+	return inTime && updateScreenAppears(situation);
+}
+
 /** Spec §6.8: with the download already done, the update screen restarts the app at once; otherwise it shows the progress. */
 export function updateScreenOnShow(download: Download): 'restart' | 'progress' {
 	return downloadComplete(download) ? 'restart' : 'progress';
@@ -89,7 +105,7 @@ export interface UpdateScreenOutcome {
 /**
  * Spec §6.8, How long it lasts: no cap; it is left at the first of the end of the download
  * (restart in the new version) and the tap of «Continuar sin actualizar». A moment that never
- * comes is `Infinity`.
+ * comes is `Infinity`. The page realizes it by events: the last progress restarts, the tap closes.
  */
 export function updateScreenOutcome(completesAt: number, tappedAt: number): UpdateScreenOutcome {
 	if (completesAt <= tappedAt) return { leftAt: completesAt, result: 'restart' };
@@ -98,7 +114,8 @@ export function updateScreenOutcome(completesAt: number, tappedAt: number): Upda
 
 /**
  * Spec §6.8, «Continuar sin actualizar» on an opening: the app is entered after the tap, when
- * §6.6 says the opening has enough (same 0.5 s minimum and same 10 s cap from the start).
+ * §6.6 says the opening has enough (same 0.5 s minimum and same 10 s cap from the start). The page
+ * composes it: the loading screen leaves by `loadingScreenLeaves` behind the update screen.
  */
 export function appEntersAfterContinuing(tapped: boolean, status: WaitStatus): boolean {
 	return tapped && loadingScreenLeaves(status);

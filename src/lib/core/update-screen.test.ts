@@ -3,6 +3,7 @@ import {
 	asksForNewVersion,
 	interruptsUpdate,
 	updateScreenAppears,
+	updateScreenAppearsAt,
 	answerReachesOpening,
 	updateScreenOnShow,
 	updateScreenOutcome,
@@ -192,5 +193,19 @@ describe('versionNoticeShown', () => {
 
 	it('its text and its only button', () => {
 		expect(VERSION_NOTICE).toEqual({ text: 'Hay una versión nueva', button: 'Actualizar' });
+	});
+});
+
+describe('updateScreenAppearsAt', () => {
+	const situation: UpdateSituation = { hasInstalledVersion: true, online: true, newVersion: true, open: [] };
+
+	it('on an opening, an answer before the cap shows it and a later one does not', () => {
+		expect(updateScreenAppearsAt('opening', 9.9, situation)).toBe(true);
+		expect(updateScreenAppearsAt('opening', 10, situation)).toBe(false);
+	});
+
+	it('on a return it has no cap, but something open still prevents it', () => {
+		expect(updateScreenAppearsAt('return', 600, situation)).toBe(true);
+		expect(updateScreenAppearsAt('return', 600, { ...situation, open: ['editPanel'] })).toBe(false);
 	});
 });

@@ -1,31 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { takeBack } from '#lib/adapters/back.ts';
-	import {
-		sizeInText,
-		statusText,
-		versionDialogButtons,
-		versionDialogLines,
-		versionLabel,
-		type VersionDialogLine
-	} from '#lib/core/version-info.ts';
-	import { applyUpdate, currentStamp, downloadOf, latestStamp, registerOpen, versionCheck } from './update.svelte.ts';
+	import { versionDialogButtons, versionDialogRows } from '#lib/core/version-info.ts';
+	import { applyUpdate, currentStamp, latestStamp, registerOpen, stampLabel, versionCheck } from './update.svelte.ts';
 
 	// Spec §6.8, The «Versión» dialog: what the app learned at the last opening or return, following the download.
 	let { onClose }: { onClose: () => void } = $props();
 
 	const check = $derived(versionCheck());
-	const lines = $derived(versionDialogLines(check));
+	const rows = $derived(
+		versionDialogRows({ check, current: stampLabel(currentStamp), latest: stampLabel(latestStamp()) })
+	);
 	const buttons = $derived(versionDialogButtons(check));
-
-	const labelOf = ({ number, built }: { number: number; built: Date }) => versionLabel(number, built);
-
-	function textOf(line: VersionDialogLine): string {
-		if (line === 'Actual') return labelOf(currentStamp);
-		if (line === 'Última') return labelOf(latestStamp());
-		if (line === 'Estado') return statusText(check);
-		return sizeInText(downloadOf()?.total ?? 0);
-	}
 
 	let box: HTMLDivElement;
 	onMount(() => {
@@ -48,8 +34,8 @@
 	<div class="box" role="dialog" aria-modal="true" aria-labelledby="version-title" bind:this={box}>
 		<h2 id="version-title">Versión</h2>
 		<ul>
-			{#each lines as line (line)}
-				<li><span class="label">{line}:</span> {textOf(line)}</li>
+			{#each rows as row (row.label)}
+				<li><span class="label">{row.label}:</span> {row.text}</li>
 			{/each}
 		</ul>
 		<div class="actions">
