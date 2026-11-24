@@ -30,11 +30,18 @@ interface Opening {
 	noto: Font;
 	remembered?: boolean;
 	versionChange?: boolean;
+	/** When the answer about a new version arrives (§6.8) and whether it says there is one. */
+	answer?: number;
+	answerSaysNew?: boolean;
+	/** The moment «Continuar sin actualizar» is tapped. */
+	tap?: number;
+	/** Noto was stored by the update (§6.6). */
+	notoStored?: boolean;
 }
 
-const withValues = (text: string, row: RowOracle) => text.replace(/<([A-Za-z0-9_]+)>/g, (_, column: string) => row[column] ?? '<?>');
+export const withValues = (text: string, row: RowOracle) => text.replace(/<([A-Za-z0-9_]+)>/g, (_, column: string) => row[column] ?? '<?>');
 
-function numeric(value: string): number {
+export function numeric(value: string): number {
 	const n = Number(value);
 	if (value.trim() === '' || !Number.isFinite(n)) throw new RangeError(value);
 	return n;
@@ -56,7 +63,23 @@ const READERS: [RegExp, (a: Opening, ...captures: string[]) => void][] = [
 	[/^the browser cannot draw Noto at (.+) seconds$/, (a, s) => void (a.noto.failure = numeric(s))],
 	[/^(Atkinson|Noto) is not saved$/, (a, name) => void (fontOf(a, name).withoutSave = true)],
 	[/^the device already remembered a cap with Noto not downloaded$/, (a) => void (a.remembered = true)],
-	[/^a new version (changed|did not change) the emoji set$/, (a, change) => void (a.versionChange = change === 'changed')]
+	[/^a new version (changed|did not change) the emoji set$/, (a, change) => void (a.versionChange = change === 'changed')],
+	[/^the answer about a new version arrives at (.+) seconds$/, (a, s) => void (a.answer = numeric(s))],
+	[
+		/^the answer about a new version arrives at (.+) seconds and says there is a new version$/,
+		(a, s) => {
+			a.answer = numeric(s);
+			a.answerSaysNew = true;
+		}
+	],
+	[/^"Continuar sin actualizar" is tapped at (.+) seconds$/, (a, s) => void (a.tap = numeric(s))],
+	[
+		/^the emoji set is stored (?:on the update screen|in the background)$/,
+		(a) => {
+			a.notoStored = true;
+			a.noto.arrives = 0;
+		}
+	]
 ];
 
 function readOpening(entries: StepOracle[], row: RowOracle): Opening | undefined {
@@ -71,6 +94,11 @@ function readOpening(entries: StepOracle[], row: RowOracle): Opening | undefined
 			if (error instanceof RangeError) return undefined;
 			throw error;
 		}
+	}
+	// A scenario that only stores the set (§6.6) has no startup of its own: it is a start with a session.
+	if (opening.notoStored) {
+		opening.session ??= true;
+		opening.auth ??= 0;
 	}
 	return opening.session === undefined || opening.auth === undefined ? undefined : opening;
 }
@@ -88,15 +116,24 @@ function waitEnd(font: Font, a: Opening): number {
 	return font.arrives === undefined || font.withoutSave ? 0 : toFailure;
 }
 
+/**
+ * §6.6 and §6.8: with a connection the answer about a new version is also awaited; offline it is not asked, and losing the
+ * connection stops awaiting it at that moment. Without the step there is nothing to wait for.
+ */
+function answerEnd(a: Opening): number {
+	if (a.answer === undefined || a.withoutConnection) return 0;
+	return Math.min(a.answer >= DOES_NOT_ARRIVE ? Infinity : a.answer, a.loses);
+}
+
 /** §6.6: a new version that changes the font set treats it as not stored and waits for it again once. */
 const rememberedOnOpen = (a: Opening) => Boolean(a.remembered) && !a.versionChange;
 
 /** §6.6: with a session it awaits the data, the minimal mode (§7) and both fonts, except Noto after a cap; without a session, only Atkinson. */
 function waits(a: Opening): number[] {
 	const atkinson = waitEnd(a.atkinson, a);
-	if (!a.session) return [atkinson];
+	if (!a.session) return [atkinson, answerEnd(a)];
 	const noto = rememberedOnOpen(a) ? [] : [waitEnd(a.noto, a)];
-	return [...(a.data.length > 0 ? a.data : [Infinity]), a.mode, atkinson, ...noto];
+	return [...(a.data.length > 0 ? a.data : [Infinity]), a.mode, atkinson, answerEnd(a), ...noto];
 }
 
 /** §6.6: the minimum always applies; the cap cuts what is awaited but not the Auth wait. */
@@ -108,13 +145,28 @@ const outputOf = (a: Opening) => Math.max(MINIMUM, a.auth ?? Infinity, Math.min(
  */
 function remembers(a: Opening): boolean {
 	const capNew = Boolean(a.session) && waitEnd(a.noto, a) > CAP;
-	return (rememberedOnOpen(a) || capNew) && arrivesOf(a.noto) === Infinity;
+	return !a.notoStored && (rememberedOnOpen(a) || capNew) && arrivesOf(a.noto) === Infinity;
 }
 
 const OUTPUT_THEN = /^the loading screen goes away at (.+) seconds$/;
 const MEMORY_THEN = /^the device (does not remember|remembers) a cap with Noto not downloaded$/;
+const OPENING_THEN = /^the opening (.+)$/;
+const ENTERED_THEN = /^the app is entered at (.+) seconds$/;
 
-export const isScenarioOfScreenOfLoading = (texts: string[]) => texts.some((text) => OUTPUT_THEN.test(text) || MEMORY_THEN.test(text));
+export const isScenarioOfScreenOfLoading = (texts: string[]) => texts.some((text) => OUTPUT_THEN.test(text) || MEMORY_THEN.test(text) || OPENING_THEN.test(text) || ENTERED_THEN.test(text));
+
+/**
+ * §6.8: the opening shows the update screen when it asked (a connection), the answer says there is a new version and it
+ * arrives before the cap of 10 s; after the cap it is treated like «Continuar sin actualizar». The cap itself is not
+ * stated, so the oracle does not decide it.
+ */
+function showsUpdateScreen(a: Opening): boolean | undefined {
+	if (a.answer === undefined || a.answer === CAP) return undefined;
+	return !a.withoutConnection && Boolean(a.answerSaysNew) && a.answer < CAP;
+}
+
+/** §6.8: «Continuar sin actualizar» enters when §6.6 says the opening has enough, and never before the tap. */
+const enteredAt = (a: Opening) => (a.tap === undefined ? undefined : Math.max(a.tap, outputOf(a)));
 
 /** What each Then observes and what it asserts: undefined if the oracle does not recognize the scenario. */
 export function observeScreenOfLoading(entries: StepOracle[], thens: StepOracle[], row: RowOracle): { observed: string[]; asserted: string[] } | undefined {
@@ -126,7 +178,19 @@ export function observeScreenOfLoading(entries: StepOracle[], thens: StepOracle[
 		const text = withValues(step.text, row);
 		const goes = OUTPUT_THEN.exec(text);
 		const memory = MEMORY_THEN.exec(text);
-		if (goes) {
+		const shows = OPENING_THEN.exec(text);
+		const entered = ENTERED_THEN.exec(text);
+		if (shows) {
+			const result = showsUpdateScreen(opening);
+			if (result === undefined || !['shows the update screen', 'enters the app without the update screen'].includes(shows[1])) return undefined;
+			observed.push(result ? 'shows the update screen' : 'enters the app without the update screen');
+			asserted.push(shows[1]);
+		} else if (entered) {
+			const moment = enteredAt(opening);
+			if (moment === undefined) return undefined;
+			observed.push(String(moment));
+			asserted.push(String(Number(entered[1])));
+		} else if (goes) {
 			observed.push(String(outputOf(opening)));
 			asserted.push(String(Number(goes[1])));
 		} else if (memory) {

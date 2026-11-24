@@ -26,8 +26,9 @@ import { essentialSteps } from './essential';
 import { minimalModeSteps } from './minimal-mode';
 import { lastTimeSteps } from './last-time';
 import { blockRescheduleSteps } from './block-reschedule';
+import { updateScreenSteps } from './update-screen';
 import type { StepDefinition } from './world';
 
 export { createWorld, type StepDefinition, type World } from './world';
 
-export const steps: StepDefinition[] = [...createSteps, ...recurringRelativeSteps, ...recurringCalendarSteps, ...oneOffSteps, ...pendingSteps, ...editingSteps, ...historySteps, ...undoSteps, ...emojiAndNoteSteps, ...recentEmojisSteps, ...checkboxSteps, ...scheduleSteps, ...lastTimeSteps, ...pauseSteps, ...postponeSteps, ...panelTabsSteps, ...unsavedChangesSteps, ...fontSteps, ...loadingScreenSteps, ...portraitOrientationSteps, ...cleanupsSteps, ...rowTextSteps, ...firstStepSteps, ...taskStepsSteps, ...minimalVersionSteps, ...essentialSteps, ...minimalModeSteps, ...blockRescheduleSteps];
+export const steps: StepDefinition[] = [...createSteps, ...recurringRelativeSteps, ...recurringCalendarSteps, ...oneOffSteps, ...pendingSteps, ...editingSteps, ...historySteps, ...undoSteps, ...emojiAndNoteSteps, ...recentEmojisSteps, ...checkboxSteps, ...scheduleSteps, ...lastTimeSteps, ...pauseSteps, ...postponeSteps, ...panelTabsSteps, ...unsavedChangesSteps, ...fontSteps, ...loadingScreenSteps, ...portraitOrientationSteps, ...cleanupsSteps, ...rowTextSteps, ...firstStepSteps, ...taskStepsSteps, ...minimalVersionSteps, ...essentialSteps, ...minimalModeSteps, ...blockRescheduleSteps, ...updateScreenSteps];

@@ -17,6 +17,7 @@ import { isScenarioOfCleanups, observeCleanups } from './oracle-cleanups';
 import { isScenarioOfEditing, observeEditing } from './oracle-editing';
 import { isScenarioOfTextOfDate, observeTextOfDate } from './oracle-date-text';
 import { isScenarioOfScreenOfLoading, observeScreenOfLoading } from './oracle-loading-screen';
+import { isScenarioOfUpdateScreen, observeUpdateScreen } from './oracle-update-screen';
 
 /** Then steps that only observe the rule's classification. */
 const CLASSIFICATION_THEN = [
@@ -213,6 +214,9 @@ export function isEquivalent(feature: Feature, candidate: Candidate): boolean {
 	}
 	if (isScenarioOfFont(stepsOf(feature, scenario).map(({ step }) => step.text))) {
 		return isEquivalentPer(observeFont, feature, scenario, candidate);
+	}
+	if (isScenarioOfUpdateScreen(stepsOf(feature, scenario).map(({ step }) => step.text))) {
+		return isEquivalentPer(observeUpdateScreen, feature, scenario, candidate);
 	}
 	if (isScenarioOfScreenOfLoading(stepsOf(feature, scenario).map(({ step }) => step.text))) {
 		return isEquivalentPer(observeScreenOfLoading, feature, scenario, candidate);

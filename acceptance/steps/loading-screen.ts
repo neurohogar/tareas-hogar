@@ -19,7 +19,7 @@ const VALUE_OF_THAT_NOT_ARRIVES = 30;
 
 const NEVER = Number.POSITIVE_INFINITY;
 
-function seconds(value: string): number {
+export function seconds(value: string): number {
 	const numeric = Number(value);
 	if (value.trim() === '' || !Number.isFinite(numeric)) throw new Error(`Invalid seconds: "${value}"`);
 	return numeric;
@@ -28,7 +28,7 @@ function seconds(value: string): number {
 const fontNew = (): OpeningFont => ({ arrives: NEVER, failure: NEVER, saved: false });
 
 
-function opening(world: World): AppOpening {
+export function opening(world: World): AppOpening {
 	world.opening ??= {
 		session: false,
 		withoutConnection: false,
@@ -54,7 +54,7 @@ function fontStatus(font: OpeningFont, withoutConnection: boolean, instant: numb
 	return withoutConnection && font.saved ? 'saved' : 'unsaved';
 }
 
-function statusIn(a: AppOpening, instant: number): WaitStatus {
+export function statusIn(a: AppOpening, instant: number): WaitStatus {
 	const sessionAnswered = a.session ? 'signedIn' : 'signedOut';
 	return {
 		secondsSinceStart: instant,
@@ -65,18 +65,19 @@ function statusIn(a: AppOpening, instant: number): WaitStatus {
 		atkinson: fontStatus(a.atkinson, a.withoutConnection, instant),
 		noto: fontStatus(a.noto, a.withoutConnection, instant),
 		online: !a.withoutConnection && instant < a.losesConnection,
-		remembersNotoLimit: rememberedOnStart(a.remembered, a.versionChangeSet)
+		remembersNotoLimit: rememberedOnStart(a.remembered, a.versionChangeSet),
+		versionAnswered: a.versionAnswer === undefined ? undefined : instant >= a.versionAnswer
 	};
 }
 
 /** The instants at which the answer can change: startup, the minimum, the cap and each declared event. */
 function instants(a: AppOpening): number[] {
-	const events = [a.auth, a.tasks, a.completions, a.minimalMode, a.losesConnection, a.atkinson.arrives, a.atkinson.failure, a.noto.arrives, a.noto.failure];
+	const events = [a.auth, a.tasks, a.completions, a.minimalMode, a.losesConnection, a.atkinson.arrives, a.atkinson.failure, a.noto.arrives, a.noto.failure, a.versionAnswer ?? NEVER, a.continueTap ?? NEVER];
 	const all = [0, SCREEN_MINIMUM_IN_SECONDS, SCREEN_LIMIT_IN_SECONDS, ...events].filter((t) => t >= 0 && t !== NEVER);
 	return [...new Set(all)].sort((x, y) => x - y);
 }
 
-function output(a: AppOpening): number {
+export function output(a: AppOpening): number {
 	const moment = instants(a).find((instant) => loadingScreenLeaves(statusIn(a, instant)));
 	if (moment === undefined) throw new Error('The loading screen never goes away');
 	return moment;
@@ -96,7 +97,7 @@ export const loadingScreenSteps: StepDefinition[] = [
 		}
 	},
 	{
-		pattern: new RegExp(`^the connection is lost at ${P} seconds$`),
+		pattern: new RegExp(`^the connection is lost at (\\S+) seconds$`),
 		run: (world, lost) => {
 			opening(world).losesConnection = seconds(lost);
 		}
@@ -108,32 +109,32 @@ export const loadingScreenSteps: StepDefinition[] = [
 		}
 	},
 	{
-		pattern: new RegExp(`^Auth responds at ${P} seconds$`),
+		pattern: new RegExp(`^Auth responds at (\\S+) seconds$`),
 		run: (world, auth) => {
 			opening(world).auth = seconds(auth);
 		}
 	},
 	{
-		pattern: new RegExp(`^the (tasks|completions) respond at ${P} seconds$`),
+		pattern: new RegExp(`^the (tasks|completions) respond at (\\S+) seconds$`),
 		run: (world, collection, moment) => {
 			opening(world)[collection as 'tasks' | 'completions'] = seconds(moment);
 		}
 	},
 	{
-		pattern: new RegExp(`^the minimal mode responds at ${P} seconds$`),
+		pattern: new RegExp(`^the minimal mode responds at (\\S+) seconds$`),
 		run: (world, moment) => {
 			opening(world).minimalMode = seconds(moment);
 		}
 	},
 	{
-		pattern: new RegExp(`^the data responds at ${P} seconds$`),
+		pattern: new RegExp(`^the data responds at (\\S+) seconds$`),
 		run: (world, moment) => {
 			const a = opening(world);
 			a.tasks = a.completions = seconds(moment);
 		}
 	},
 	{
-		pattern: new RegExp(`^(Atkinson|Noto) is ready at ${P} seconds$`),
+		pattern: new RegExp(`^(Atkinson|Noto) is ready at (\\S+) seconds$`),
 		run: (world, name, moment) => {
 			const arrives = seconds(moment);
 			const font = fontOf(world, name);
@@ -142,14 +143,14 @@ export const loadingScreenSteps: StepDefinition[] = [
 		}
 	},
 	{
-		pattern: new RegExp(`^(Atkinson|Noto) fails at ${P} seconds$`),
+		pattern: new RegExp(`^(Atkinson|Noto) fails at (\\S+) seconds$`),
 		run: (world, name, moment) => {
 			fontOf(world, name).failure = seconds(moment);
 		}
 	},
 	{
 		// §6: a browser that receives the font set and cannot draw it behaves like a failure.
-		pattern: new RegExp(`^the browser cannot draw Noto at ${P} seconds$`),
+		pattern: new RegExp(`^the browser cannot draw Noto at (\\S+) seconds$`),
 		run: (world, moment) => {
 			opening(world).noto.failure = seconds(moment);
 		}
@@ -173,7 +174,7 @@ export const loadingScreenSteps: StepDefinition[] = [
 		}
 	},
 	{
-		pattern: new RegExp(`^the loading screen goes away at ${P} seconds$`),
+		pattern: new RegExp(`^the loading screen goes away at (\\S+) seconds$`),
 		run: (world, expected) => expect(output(opening(world))).toBe(seconds(expected))
 	},
 	{

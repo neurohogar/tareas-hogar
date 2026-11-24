@@ -94,6 +94,10 @@ export interface AppOpening {
 	noto: OpeningFont;
 	remembered: boolean;
 	versionChangeSet: boolean;
+	/** When the answer to «is there a new version?» arrives (§6.8); without a step, it is not waited for. */
+	versionAnswer?: number;
+	/** The moment «Continuar sin actualizar» is tapped (§6.8); without a step, it is never tapped. */
+	continueTap?: number;
 }
 
 /** What was written in the panel and what it has on top (§6.2, Cambios sin guardar y Atrás). */

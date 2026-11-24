@@ -2,9 +2,3 @@
 # in acceptance. The gherkin-writer adds its own here when committing them; the acceptance
 # role removes those of the feature it implements.
 history
-version-label
-update-download
-update-screen-appears
-update-loading-wait
-update-outcome
-update-notice
