@@ -129,6 +129,7 @@ sw.addEventListener('message', (evento) => {
 	const { type } = (evento.data ?? {}) as { type?: string };
 	if (type === 'skip-waiting') void sw.skipWaiting();
 	if (type === 'retry') retryNow?.();
+	if (type === 'started' && (evento.data as { version?: string }).version === version) evento.waitUntil(dropOldVersions());
 	if (type === 'get-progress') evento.waitUntil(answerProgress(evento.source));
 });
 
@@ -137,14 +138,18 @@ async function answerProgress(source: ExtendableMessageEvent['source']): Promise
 	source?.postMessage({ type: 'update-progress', ...(known ?? { total: 0, stored: 0 }), known: !!known });
 }
 
+// The old caches are not deleted here: a page that still runs the old version (the person canceled the
+// browser confirmation of «Actualizar» after the worker took over) keeps finding its files. They go when a
+// page of this version says it started (`started`, below).
 sw.addEventListener('activate', (evento) => {
-	evento.waitUntil(
-		caches
-			.keys()
-			.then((claves) => Promise.all(claves.filter((clave) => clave !== CACHE && clave !== FONT_CACHE).map((clave) => caches.delete(clave))))
-			.then(dropReplacedFonts)
-	);
+	evento.waitUntil(dropReplacedFonts());
 });
+
+/** A page of this version is running: the caches of the earlier versions are not needed any more. */
+async function dropOldVersions(): Promise<void> {
+	const names = await caches.keys();
+	await Promise.all(names.filter((name) => name !== CACHE && name !== FONT_CACHE).map((name) => caches.delete(name)));
+}
 
 /** The fonts a version stored under their new key leave the entries of the old ones: the page deletes them only when it saves a font itself. */
 async function dropReplacedFonts(): Promise<void> {
@@ -167,7 +172,9 @@ sw.addEventListener('fetch', (evento) => {
 
 async function responder(request: Request, url: URL): Promise<Response> {
 	const cache = await caches.open(CACHE);
-	const guardado = await cache.match(request.mode === 'navigate' ? APP : url.pathname);
+	const navigating = request.mode === 'navigate';
+	// A page of an earlier version under this worker still finds its files in the caches that remain.
+	const guardado = (await cache.match(navigating ? APP : url.pathname)) ?? (navigating ? undefined : await caches.match(url.pathname));
 	if (!guardado) return fetch(request);
 	return request.method === 'HEAD' ? sinCuerpo(guardado) : guardado;
 }

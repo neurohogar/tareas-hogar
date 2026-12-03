@@ -71,15 +71,53 @@ function untilInstalled(worker: ServiceWorker): Promise<void> {
 }
 
 /**
- * Restarts in the new version: the new worker takes over and the page reloads. Without a new worker
- * (it already took over) it only reloads. With unsaved changes the browser asks first (§6.2).
+ * Restarts in the new version. The reload comes first, so that with unsaved changes the browser asks
+ * before anything changes (§6.2). If the person cancels, nothing happened: the new worker keeps waiting and
+ * the old version keeps working with its caches. If the page leaves, it leaves a mark and the page that
+ * loads next hands over to the new worker (`finishRequestedRestart`). Without a new worker (it already
+ * took over) it only reloads.
  */
 export async function restartInNewVersion(): Promise<void> {
 	const reg = await registration();
 	const worker = reg ? newWorker(reg) : null;
-	if (!worker) return location.reload();
-	await untilInstalled(worker);
-	if (worker.state !== 'installed') return location.reload();
+	if (worker) await untilInstalled(worker);
+	if (worker?.state === 'installed') addEventListener('pagehide', rememberRestart, { once: true });
+	location.reload();
+}
+
+/** Tells the worker that controls this page which version the page runs: it deletes the caches of the earlier ones. */
+export function announceVersion(version: string): void {
+	if (!('serviceWorker' in navigator)) return;
+	const send = () => navigator.serviceWorker.controller?.postMessage({ type: 'started', version });
+	send();
+	navigator.serviceWorker.addEventListener('controllerchange', send);
+}
+
+const RESTART_KEY = 'tareas-hogar:reinicio-pedido';
+
+/** The page is leaving to restart: the next page finishes it if the message to the worker did not arrive. */
+function rememberRestart(): void {
+	try {
+		sessionStorage.setItem(RESTART_KEY, '1');
+	} catch {
+		// Without storage, the next opening applies the version as any other.
+	}
+}
+
+/**
+ * A restart was asked and confirmed, but the page came back still on the old version with the new worker
+ * waiting: the worker takes over now (there is nothing unsaved in a page that has just loaded) and it reloads.
+ */
+export async function finishRequestedRestart(): Promise<void> {
+	let asked: string | null = null;
+	try {
+		asked = sessionStorage.getItem(RESTART_KEY);
+		sessionStorage.removeItem(RESTART_KEY);
+	} catch {
+		return;
+	}
+	const waiting = asked ? (await registration())?.waiting : null;
+	if (!waiting) return;
 	navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-	worker.postMessage({ type: 'skip-waiting' });
+	waiting.postMessage({ type: 'skip-waiting' });
 }
