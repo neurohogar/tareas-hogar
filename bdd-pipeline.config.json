@@ -119,6 +119,11 @@
 			"svelte-check": {
 				"command": "npm run check --silent"
 			},
+			"pwa-service-worker": {
+				"command": "npx firebase emulators:exec --only auth,firestore --project demo-tareas-hogar 'npx playwright test --project=pwa --no-deps e2e/pwa-offline.spec.ts e2e/update-screen.spec.ts e2e/update-screen-layout.spec.ts'",
+				"startsServer": true,
+				"when": { "paths": ["src/service-worker/", "src/lib/adapters/service-worker.ts"] }
+			},
 			"build": {
 				"command": "npm run build --silent"
 			},
@@ -215,7 +220,8 @@
 					"test:unit",
 					"acceptance",
 					"check:arch",
-					"svelte-check"
+					"svelte-check",
+					"pwa-service-worker"
 				]
 			},
 			"cleaner": {
