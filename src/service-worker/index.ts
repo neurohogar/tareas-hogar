@@ -129,7 +129,7 @@ sw.addEventListener('message', (evento) => {
 	const { type } = (evento.data ?? {}) as { type?: string };
 	if (type === 'skip-waiting') void sw.skipWaiting();
 	if (type === 'retry') retryNow?.();
-	if (type === 'started' && (evento.data as { version?: string }).version === version) evento.waitUntil(dropOldVersions());
+	if (type === 'started' && cleansFor((evento.data as { version?: string }).version)) evento.waitUntil(dropOldVersions());
 	if (type === 'get-progress') evento.waitUntil(answerProgress(evento.source));
 });
 
@@ -144,6 +144,14 @@ async function answerProgress(source: ExtendableMessageEvent['source']): Promise
 sw.addEventListener('activate', (evento) => {
 	evento.waitUntil(dropReplacedFonts());
 });
+
+/**
+ * Only a page of this very version cleans, and never while a newer worker is still installing or waiting:
+ * the cache it fills must not be deleted from under it.
+ */
+function cleansFor(pageVersion: string | undefined): boolean {
+	return pageVersion === version && !sw.registration.installing && !sw.registration.waiting;
+}
 
 /** A page of this version is running: the caches of the earlier versions are not needed any more. */
 async function dropOldVersions(): Promise<void> {
