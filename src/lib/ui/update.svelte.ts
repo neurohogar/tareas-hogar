@@ -4,7 +4,7 @@
 import { version as installedVersion } from '$app/env';
 import { observeConnection } from '#lib/adapters/connection.ts';
 import { secondsSinceStart } from '#lib/adapters/loading-screen.ts';
-import { hasInstalledVersion, newVersionAlreadyActive, observeDownload, restartInNewVersion, retryDownload, startDownload } from '#lib/adapters/service-worker.ts';
+import { announceVersion, hasInstalledVersion, newVersionAlreadyActive, observeDownload, restartInNewVersion, retryDownload, startDownload } from '#lib/adapters/service-worker.ts';
 import { installedNumber, readLatestVersion } from '#lib/adapters/version.ts';
 import {
 	asksForNewVersion,
@@ -177,6 +177,7 @@ export function startUpdates(): () => void {
 	];
 	const onVisible = () => document.visibilityState === 'visible' && void ask('return');
 	document.addEventListener('visibilitychange', onVisible);
+	announceVersion(installedVersion);
 	void ask('opening');
 	return () => {
 		stops.forEach((stop) => stop());

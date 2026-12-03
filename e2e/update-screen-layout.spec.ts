@@ -17,6 +17,7 @@ import {
   WIDE,
   freezeAtHour,
   installedApp,
+  isSamePage,
   markPage,
   noticeShown,
   notCovered,
@@ -27,6 +28,7 @@ import {
   versionNotice,
   type App,
 } from "./update-support";
+import { filesOf, versionOf } from "./versions-support";
 
 // qa/update-screen.md, Flow 8: the notice «Hay una versión nueva», alone and stacked above the undo notice.
 test.use({ serviceWorkers: "allow" });
@@ -268,11 +270,14 @@ test("Flow 8 step 8: with the keyboard open the notices are above it, the versio
   }
 });
 
-test("Flow 8 step 9: Actualizar with unsaved changes asks the browser first; cancel keeps everything, accept restarts", async ({ browser }, testInfo) => {
+test("Flow 8 step 9: Actualizar with unsaved changes asks the browser first; cancel changes nothing, accept restarts", async ({ browser }) => {
   test.setTimeout(200_000);
   const app = await installedApp(browser, { change: "set", percent: 0 });
   try {
     const { page } = app;
+    const names = () => page.evaluate(() => caches.keys().then((k) => k.filter((c) => c !== "tareas-hogar-fuentes").sort()));
+    const oldCache = `tareas-hogar-${versionOf(app.old)}`;
+    const newCache = `tareas-hogar-${versionOf(app.fresh)}`;
     app.control.hold(["/fuentes/noto-color-emoji-emoji-400-normal.woff2"]);
     app.publish();
     await page.reload();
@@ -290,21 +295,38 @@ test("Flow 8 step 9: Actualizar with unsaved changes asks the browser first; can
     await markPage(page);
     await updateButton(page).click();
     await expect.poll(() => asked).toEqual(["beforeunload"]);
-    // Canceled: the notice stays and the panel with its changes is intact.
+    // Canceled: nothing is lost, also after a few seconds. The new worker may already control the page; the
+    // old version's cache stays and its files keep being served.
+    await page.waitForTimeout(4000);
+    expect(await names()).toEqual([oldCache, newCache].sort());
+    expect(await isSamePage(page)).toBe(true);
     await expect(versionNotice(page)).toBeVisible();
     await expect(page.getByLabel("Nota")).toHaveValue("sin guardar");
-    // What the cancel leaves behind (reported, not asserted): the new worker may already have taken over.
-    await page.waitForTimeout(2500);
-    const caches = await page.evaluate(() => caches.keys().then((k) => k.filter((c) => c !== "tareas-hogar-fuentes")));
-    const controllerNow = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? "");
-    const picker = await page.getByRole("button", { name: /^(Elegir emoji|Cambiar emoji)/ }).click().then(() => page.getByRole("dialog", { name: "Elegir emoji" }).waitFor({ timeout: 8000 })).then(() => "opens", () => "does not open");
-    if (picker === "opens") await page.keyboard.press("Escape");
-    console.log(`AFTER-CANCEL picker ${picker}; caches ${JSON.stringify(caches)}; same page ${await page.evaluate(() => (window as unknown as { qaMark?: number }).qaMark === 1)}; controller ${controllerNow}`);
-    // Accepted: the app restarts in the new version.
-    page.once("dialog", (d) => void d.accept());
+    // A real chunk of the old version, which the new build no longer has under that name, is still served.
+    const gone = filesOf(app.old)
+      .map((f) => f.path)
+      .filter((path) => path.startsWith("/_app/immutable/") && path.endsWith(".js") && !filesOf(app.fresh).some((f) => f.path === path));
+    expect(gone.length).toBeGreaterThan(0);
+    for (const path of gone.slice(0, 3)) {
+      const served = await page.evaluate((u) => fetch(u).then((r) => `${r.status} ${r.headers.get("content-type")}`), path);
+      expect(served).toMatch(/^200 text\/javascript/);
+    }
+    // And the lazy emoji picker still opens.
+    await page.getByRole("button", { name: /^(Elegir emoji|Cambiar emoji)/ }).click();
+    await expect(page.getByRole("dialog", { name: "Elegir emoji" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Tapping again asks again; accepted, the app restarts in the new version and the old cache goes.
+    const askedAgain: string[] = [];
+    page.once("dialog", (d) => {
+      askedAgain.push(d.type());
+      void d.accept();
+    });
     await updateButton(page).click();
+    await expect.poll(() => askedAgain).toEqual(["beforeunload"]);
     await restarted(app);
     await expect(row(page, "Regar")).toBeVisible();
+    await expect.poll(() => names().catch(() => [] as string[]), { timeout: 30_000 }).toEqual([newCache]);
+    await expect(versionNotice(page)).toHaveCount(0);
   } finally {
     await app.close();
   }

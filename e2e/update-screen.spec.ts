@@ -118,8 +118,7 @@ async function controlledByNew(app: App) {
     .poll(() =>
       app.page
         .evaluate(() => caches.keys().then((k) => k.filter((c) => c !== "tareas-hogar-fuentes")))
-        // The page may restart once more while the worker activates.
-        .catch(() => [] as string[]),
+        .catch(() => [] as string[]), // the restart's reload may still be navigating
     )
     .toEqual([`tareas-hogar-${versionOf(app.fresh)}`]);
 }
@@ -332,6 +331,7 @@ test("Flow 2 steps 1 to 5: the old app, the dialog, no notice until complete, an
     await expect(versionNotice(page)).toHaveCount(0);
     await expect(row(page, "Regar")).toBeVisible();
     await expect(page.getByRole("button", { name: "Entrar con Google" })).toHaveCount(0);
+    await controlledByNew(app);
     await expectUpToDate(app);
   } finally {
     await app.close();
@@ -427,6 +427,8 @@ test("Flow 3 steps 1 to 3: it restarts by itself, the loading screen, up to date
       dialogs.push(d.message());
       void d.dismiss();
     });
+    const keysOf = (name: string) => page.evaluate(async (n) => (await (await caches.open(n)).keys()).length, name);
+    const oldKeys = await keysOf(`tareas-hogar-${versionOf(app.old)}`);
     await openWithHeldUpdate(app);
     await expect(bar(page)).toHaveAttribute("aria-valuenow", "45");
     await markPage(page);
@@ -440,6 +442,8 @@ test("Flow 3 steps 1 to 3: it restarts by itself, the loading screen, up to date
     await expect(updateIcon(page)).toHaveCount(0);
     await expect(versionNotice(page)).toHaveCount(0);
     await controlledByNew(app);
+    // The new cache holds the whole version (the old one's files; the progress record is the extra key).
+    expect(await keysOf(`tareas-hogar-${versionOf(app.fresh)}`)).toBeGreaterThanOrEqual(oldKeys);
     await expectUpToDate(app);
     // Step 3: opening again and coming back from the background: nothing appears.
     await page.reload();
@@ -448,6 +452,44 @@ test("Flow 3 steps 1 to 3: it restarts by itself, the loading screen, up to date
     await page.waitForTimeout(1000);
     await expect(updateIcon(page)).toHaveCount(0);
     await expect(versionNotice(page)).toHaveCount(0);
+    // The storage does not keep growing: after two more openings only the new cache (and the fonts) is there.
+    await page.reload();
+    await expect(pending(page)).toBeVisible();
+    await page.reload();
+    await expect(pending(page)).toBeVisible();
+    expect(await page.evaluate(() => caches.keys().then((k) => k.sort()))).toEqual(
+      ["tareas-hogar-fuentes", `tareas-hogar-${versionOf(app.fresh)}`].sort(),
+    );
+    // Offline after the update nothing is missing.
+    await app.ctx.setOffline(true);
+    await page.reload();
+    await expect(row(page, "Regar")).toBeVisible();
+    await goA(page, "Historial");
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Historial", level: 1 })).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+
+test("Flow 3 step 5 (lazy chunk): an old page under the new worker still loads what it needs", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const app = await installedApp(browser, { clock: false, change: "set", percent: 0 });
+  try {
+    const { page } = app;
+    const second = await app.ctx.newPage();
+    await second.goto("/");
+    await expect(row(second, "Regar")).toBeVisible();
+    await markPage(second);
+    app.publish();
+    await page.reload();
+    await restarted(app);
+    await controlledByNew(app);
+    // The second window is still the old version under the new worker: its lazy emoji picker loads.
+    expect(await isSamePage(second)).toBe(true);
+    await openTask(second, "Regar");
+    await openSelector(second);
+    await expect(selectorEmoji(second)).toBeVisible();
   } finally {
     await app.close();
   }

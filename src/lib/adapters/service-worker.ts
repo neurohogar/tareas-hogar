@@ -71,8 +71,10 @@ function untilInstalled(worker: ServiceWorker): Promise<void> {
 }
 
 /**
- * Restarts in the new version: the new worker takes over and the page reloads. Without a new worker
- * (it already took over) it only reloads. With unsaved changes the browser asks first (§6.2).
+ * Restarts in the new version: the new worker takes over and the page reloads (with unsaved changes the
+ * browser asks at that reload, §6.2). If the person cancels, the page keeps running the old version under
+ * the new worker, which still finds the old files because the old caches are kept until a page of the new
+ * version starts (see the service worker). Without a new worker (it already took over) it only reloads.
  */
 export async function restartInNewVersion(): Promise<void> {
 	const reg = await registration();
@@ -82,4 +84,12 @@ export async function restartInNewVersion(): Promise<void> {
 	if (worker.state !== 'installed') return location.reload();
 	navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
 	worker.postMessage({ type: 'skip-waiting' });
+}
+
+/** Tells the worker that controls this page which version the page runs: it deletes the caches of the earlier ones. */
+export function announceVersion(version: string): void {
+	if (!('serviceWorker' in navigator)) return;
+	const send = () => navigator.serviceWorker.controller?.postMessage({ type: 'started', version });
+	send();
+	navigator.serviceWorker.addEventListener('controllerchange', send);
 }

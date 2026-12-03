@@ -1,7 +1,7 @@
 import { cpSync, createReadStream, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { dirname, extname, join } from 'node:path';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 // Two builds served from the same origin (port 4174), to simulate a new version being published.
 
@@ -105,6 +105,12 @@ export const versionOf = (dir: string): string => JSON.parse(readFileSync(join(d
 /** The app's caches, one per version; the fonts cache survives versions (spec §6.6) and does not count. */
 export const cachesOf = (p: Page) =>
 	p.evaluate(() => caches.keys().then((keys) => keys.filter((c) => c !== 'tareas-hogar-fuentes')));
+
+/** Only the cache of `version` is left (plus the fonts): the old ones go once the new version has started, a moment after the restart. */
+export const onlyCacheIs = (p: Page, version: string) =>
+	expect
+		.poll(() => cachesOf(p).catch(() => [] as string[]) /* the restart's reload may still be navigating */, { timeout: 30_000 })
+		.toEqual([`tareas-hogar-${version}`]);
 
 export const hasVersionWaiting = (p: Page) =>
 	p.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.waiting));

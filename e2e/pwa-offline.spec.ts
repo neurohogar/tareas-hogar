@@ -16,7 +16,7 @@ import {
 	cleanEmulators,
 	arrivesOnServer
 } from './support';
-import { cachesOf, createControl, ORIGIN_VERSIONS, serve, toDownload, versionOf } from './versions-support';
+import { cachesOf, onlyCacheIs, createControl, ORIGIN_VERSIONS, serve, toDownload, versionOf } from './versions-support';
 
 // This suite exercises the service worker, so it allows it (the others block it).
 test.use({ serviceWorkers: 'allow' });
@@ -422,7 +422,7 @@ test('Flow 10: versión nueva del service worker', async ({ browser }) => {
 		await expect(pending(page)).toBeVisible();
 
 		// Step 3: controlled by the new service worker (the build served), the data and the session intact.
-		expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(v2)}`]);
+		await onlyCacheIs(page, versionOf(v2));
 		expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 		await expect(row(page, 'Regar')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Entrar con Google' })).toHaveCount(0);
