@@ -36,7 +36,9 @@ export function observeDownload(onProgress: (download: Download, known: boolean)
 export async function startDownload(): Promise<boolean> {
 	const reg = await registration();
 	if (!reg) return false;
-	await reg.update().catch(() => undefined);
+	// `update()` does not return while a worker is still installing: with a download already going on it is not waited for.
+	const updating = reg.update().catch(() => undefined);
+	if (!newWorker(reg)) await updating;
 	newWorker(reg)?.postMessage({ type: 'get-progress' });
 	watchFailure(reg);
 	return newWorker(reg) !== null;
