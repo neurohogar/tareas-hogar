@@ -90,13 +90,9 @@ Usage rules:
   <summary in imperative>
 
   By <role>.
-
-  Co-Authored-By: Claude <Model> <noreply@anthropic.com>
-  (or Co-Authored-By: Google Gemini <Model> <noreply@google.com> in roles run with Gemini)
   ```
 
-  The trailer is for tracking what the AI did in this project: it always goes in, even if another general rule forbids attribution in commits. `<Model>` is the model the role runs with (`Opus 5.5`, `Sonnet 5.5`, `Haiku 5.5`, `3.8 Flash`); the launch prompt carries the exact line under `Firma:`.
-
+  `By <role>.` alone on its line is the only line the gates read. No attribution trailer (`Co-Authored-By` or similar) goes in any commit; the role gates do not ask for it.
 - After a merge that brings changes in `package-lock.json`, or in a worktree without `node_modules`: `npm ci`.
 - Temporary files go in the worktree's `./tmp/` (ignored by git).
 - Before reporting, every role runs `~/Work/bdd-pipeline/bdd-pipeline gate <role>` and leaves it at `OK`. Do not use a bare `npm run acceptance` or `npm run coverage` as the criterion: they also run the features in `pendientes.txt`, which fail until they are implemented.
