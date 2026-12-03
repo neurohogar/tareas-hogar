@@ -109,7 +109,7 @@ export const cachesOf = (p: Page) =>
 /** Only the cache of `version` is left (plus the fonts): the old ones go once the new version has started, a moment after the restart. */
 export const onlyCacheIs = (p: Page, version: string) =>
 	expect
-		.poll(() => cachesOf(p).catch(() => [] as string[]), { timeout: 30_000 })
+		.poll(() => cachesOf(p).catch(() => [] as string[]) /* the restart's reload may still be navigating */, { timeout: 30_000 })
 		.toEqual([`tareas-hogar-${version}`]);
 
 export const hasVersionWaiting = (p: Page) =>

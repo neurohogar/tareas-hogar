@@ -28,7 +28,7 @@ import {
   versionNotice,
   type App,
 } from "./update-support";
-import { versionOf } from "./versions-support";
+import { filesOf, versionOf } from "./versions-support";
 
 // qa/update-screen.md, Flow 8: the notice «Hay una versión nueva», alone and stacked above the undo notice.
 test.use({ serviceWorkers: "allow" });
@@ -276,7 +276,6 @@ test("Flow 8 step 9: Actualizar with unsaved changes asks the browser first; can
   try {
     const { page } = app;
     const names = () => page.evaluate(() => caches.keys().then((k) => k.filter((c) => c !== "tareas-hogar-fuentes").sort()));
-    const controller = () => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? "");
     const oldCache = `tareas-hogar-${versionOf(app.old)}`;
     const newCache = `tareas-hogar-${versionOf(app.fresh)}`;
     app.control.hold(["/fuentes/noto-color-emoji-emoji-400-normal.woff2"]);
@@ -288,7 +287,6 @@ test("Flow 8 step 9: Actualizar with unsaved changes asks the browser first; can
     await expect(versionNotice(page)).toBeVisible();
     await openTask(page, "Regar");
     await page.getByLabel("Nota").fill("sin guardar");
-    const controllerBefore = await controller();
     const asked: string[] = [];
     page.once("dialog", (d) => {
       asked.push(d.type());
@@ -297,14 +295,26 @@ test("Flow 8 step 9: Actualizar with unsaved changes asks the browser first; can
     await markPage(page);
     await updateButton(page).click();
     await expect.poll(() => asked).toEqual(["beforeunload"]);
-    // Canceled: nothing changes, also after a few seconds.
+    // Canceled: nothing is lost, also after a few seconds. The new worker may already control the page; the
+    // old version's cache stays and its files keep being served.
     await page.waitForTimeout(4000);
     expect(await names()).toEqual([oldCache, newCache].sort());
-    expect(await controller()).toBe(controllerBefore);
     expect(await isSamePage(page)).toBe(true);
     await expect(versionNotice(page)).toBeVisible();
     await expect(page.getByLabel("Nota")).toHaveValue("sin guardar");
-    expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
+    // A real chunk of the old version, which the new build no longer has under that name, is still served.
+    const gone = filesOf(app.old)
+      .map((f) => f.path)
+      .filter((path) => path.startsWith("/_app/immutable/") && path.endsWith(".js") && !filesOf(app.fresh).some((f) => f.path === path));
+    expect(gone.length).toBeGreaterThan(0);
+    for (const path of gone.slice(0, 3)) {
+      const served = await page.evaluate((u) => fetch(u).then((r) => `${r.status} ${r.headers.get("content-type")}`), path);
+      expect(served).toMatch(/^200 text\/javascript/);
+    }
+    // And the lazy emoji picker still opens.
+    await page.getByRole("button", { name: /^(Elegir emoji|Cambiar emoji)/ }).click();
+    await expect(page.getByRole("dialog", { name: "Elegir emoji" })).toBeVisible();
+    await page.keyboard.press("Escape");
     // Tapping again asks again; accepted, the app restarts in the new version and the old cache goes.
     const askedAgain: string[] = [];
     page.once("dialog", (d) => {

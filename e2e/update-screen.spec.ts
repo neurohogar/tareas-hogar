@@ -118,8 +118,7 @@ async function controlledByNew(app: App) {
     .poll(() =>
       app.page
         .evaluate(() => caches.keys().then((k) => k.filter((c) => c !== "tareas-hogar-fuentes")))
-        // The page may restart once more while the worker activates.
-        .catch(() => [] as string[]),
+        .catch(() => [] as string[]), // the restart's reload may still be navigating
     )
     .toEqual([`tareas-hogar-${versionOf(app.fresh)}`]);
 }
@@ -428,6 +427,8 @@ test("Flow 3 steps 1 to 3: it restarts by itself, the loading screen, up to date
       dialogs.push(d.message());
       void d.dismiss();
     });
+    const keysOf = (name: string) => page.evaluate(async (n) => (await (await caches.open(n)).keys()).length, name);
+    const oldKeys = await keysOf(`tareas-hogar-${versionOf(app.old)}`);
     await openWithHeldUpdate(app);
     await expect(bar(page)).toHaveAttribute("aria-valuenow", "45");
     await markPage(page);
@@ -441,6 +442,8 @@ test("Flow 3 steps 1 to 3: it restarts by itself, the loading screen, up to date
     await expect(updateIcon(page)).toHaveCount(0);
     await expect(versionNotice(page)).toHaveCount(0);
     await controlledByNew(app);
+    // The new cache holds the whole version (the old one's files; the progress record is the extra key).
+    expect(await keysOf(`tareas-hogar-${versionOf(app.fresh)}`)).toBeGreaterThanOrEqual(oldKeys);
     await expectUpToDate(app);
     // Step 3: opening again and coming back from the background: nothing appears.
     await page.reload();
