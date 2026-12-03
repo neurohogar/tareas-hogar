@@ -332,6 +332,7 @@ test("Flow 2 steps 1 to 5: the old app, the dialog, no notice until complete, an
     await expect(versionNotice(page)).toHaveCount(0);
     await expect(row(page, "Regar")).toBeVisible();
     await expect(page.getByRole("button", { name: "Entrar con Google" })).toHaveCount(0);
+    await controlledByNew(app);
     await expectUpToDate(app);
   } finally {
     await app.close();
@@ -448,6 +449,44 @@ test("Flow 3 steps 1 to 3: it restarts by itself, the loading screen, up to date
     await page.waitForTimeout(1000);
     await expect(updateIcon(page)).toHaveCount(0);
     await expect(versionNotice(page)).toHaveCount(0);
+    // The storage does not keep growing: after two more openings only the new cache (and the fonts) is there.
+    await page.reload();
+    await expect(pending(page)).toBeVisible();
+    await page.reload();
+    await expect(pending(page)).toBeVisible();
+    expect(await page.evaluate(() => caches.keys().then((k) => k.sort()))).toEqual(
+      ["tareas-hogar-fuentes", `tareas-hogar-${versionOf(app.fresh)}`].sort(),
+    );
+    // Offline after the update nothing is missing.
+    await app.ctx.setOffline(true);
+    await page.reload();
+    await expect(row(page, "Regar")).toBeVisible();
+    await goA(page, "Historial");
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Historial", level: 1 })).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+
+test("Flow 3 step 5 (lazy chunk): an old page under the new worker still loads what it needs", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const app = await installedApp(browser, { clock: false, change: "set", percent: 0 });
+  try {
+    const { page } = app;
+    const second = await app.ctx.newPage();
+    await second.goto("/");
+    await expect(row(second, "Regar")).toBeVisible();
+    await markPage(second);
+    app.publish();
+    await page.reload();
+    await restarted(app);
+    await controlledByNew(app);
+    // The second window is still the old version under the new worker: its lazy emoji picker loads.
+    expect(await isSamePage(second)).toBe(true);
+    await openTask(second, "Regar");
+    await openSelector(second);
+    await expect(selectorEmoji(second)).toBeVisible();
   } finally {
     await app.close();
   }

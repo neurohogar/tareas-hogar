@@ -13,7 +13,7 @@ import {
 	cleanEmulators
 } from './support';
 import { openStopped, screenName, withoutNotices, textVisible } from './screen-support';
-import { cachesOf, createControl, ORIGIN_VERSIONS, serve, toDownload, versionWithSameFonts, versionOf } from './versions-support';
+import { cachesOf, onlyCacheIs, createControl, ORIGIN_VERSIONS, serve, toDownload, versionWithSameFonts, versionOf } from './versions-support';
 
 // qa/portrait-orientation.md. This suite exercises the service worker (Flow 5) and the PWA, so it allows it
 // (the others block it). Celular: 360x640 with touch emulation.
@@ -329,7 +329,7 @@ test('Flow 5: la versión con la orientación vertical llega por la pantalla de 
 
 		// Step 3: controlled by the new service worker, with the manifest of the current build.
 		await expect(pending(page)).toBeVisible();
-		expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(fresh)}`]);
+		await onlyCacheIs(page, versionOf(fresh));
 		expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 		await verifyManifest(page);
 

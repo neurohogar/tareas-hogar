@@ -36,6 +36,7 @@ import {
 } from "./screen-support";
 import {
   cachesOf,
+  onlyCacheIs,
   createControl,
   ORIGIN_VERSIONS,
   serve,
@@ -257,7 +258,7 @@ test("Flow 7: la versión con la fuente llega sola a quien tenía la anterior, s
     }).toPass();
     const reopened = page;
     await expect(pending(reopened)).toBeVisible();
-    expect(await cachesOf(reopened)).toEqual([`tareas-hogar-${versionOf(fresh)}`]);
+    await onlyCacheIs(reopened, versionOf(fresh));
     await distributionIs(
       reopened,
       titleOf(reopened, "Regar"),
@@ -459,9 +460,7 @@ for (const testCase of [
       control.repair([testCase.path]);
       await ctx.setOffline(false);
       await page.reload();
-      await expect(async () => {
-        expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(fresh)}`]);
-      }).toPass({ timeout: 60_000 });
+      await onlyCacheIs(page, versionOf(fresh));
       await expect(pending(page)).toBeVisible();
       await distributionIs(page, titleOf(page, "Regar"), WATER_ATKINSON_NOTO);
       await ctx.setOffline(true);
@@ -556,7 +555,7 @@ test("Flow 9 pasos 5 y 24: al abrir una versión nueva que no cambia las fuentes
       expect(await page.evaluate(() => (window as unknown as { qaMark?: number }).qaMark)).toBeUndefined();
     }).toPass();
     await expect(pending(page)).toBeVisible();
-    expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(next)}`]);
+    await onlyCacheIs(page, versionOf(next));
 
     // After the restart, each opening is measured with the clock stopped: it goes away at 0.5 s.
     await ctx.clock.install({ time: new Date(HOUR) });
