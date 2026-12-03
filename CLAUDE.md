@@ -4,7 +4,7 @@ Personal PWA for household tasks (ADHD-friendly). What to build: `docs/spec.md`.
 
 Language policy: code, Gherkin, the spec, QA procedures and pipeline documents are written in neutral English. Only the text shown in the app is Spanish (see `docs/pipeline/english-migration.md`).
 
-In this project the **10-role pipeline** of this file applies; it replaces the Worker/Reviewer protocol (`.harness_task_*`) of the global `AGENTS.md`. The deterministic gates do the reviewer's job.
+In this project the **10-role pipeline** of this file applies; it replaces the Worker/Reviewer protocol (`.harness_task_*`) of the global `AGENTS.md`. The deterministic gates do the reviewer's job. The global ODD feature document (`odd/tasks/<feature>.md`) is not used either: the package `docs/pipeline/paquetes/<feature>.md` is the feature document.
 
 ## Pipeline
 
@@ -117,7 +117,7 @@ LEARNINGS: <optional: one line per trap you found that the next role would step 
 
 Write that same text to `tmp/reporte-<role>.txt` of the directory where you work, with an absolute path, before finishing: if you are interrupted, it is what the orchestrator reads. In a subagent `cd` does not persist between calls, and with a relative path the file would go to the main checkout.
 
-Nothing more: the detail of the work goes in the commit message, not in the report. The data the next role needs (exported signatures, new steps) goes in `NOTES`.
+Nothing more: the detail of the work goes in the commit message, not in the report. Every check you ran goes in `GATES` or `NOTES` as `<command>: <observed result>`; a long run is redirected to `tmp/<name>.log` and the report cites that path, so the orchestrator can verify it with a `grep`. The data the next role needs (exported signatures, new steps) goes in `NOTES`.
 
 ## Learnings
 
