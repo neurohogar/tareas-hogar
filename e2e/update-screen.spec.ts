@@ -379,11 +379,8 @@ test("Flow 2 step 7: nothing is remembered: the screen appears again, and nothin
   }
 });
 
-// Found by QA, reported in NOTES: with the download still going on, opening again (a reload) keeps the loading
-// screen until the 10 s cap and the update screen does not appear (the service worker's `update()` waits for the
-// installing worker, so «is there a new version?» is not answered in time). Qa/update-screen.md, Flow 2 step 7 and
-// Flow 6 step 1, say the screen appears again on every opening.
-test.fixme("Flow 2 step 7 (opening): opening again with the download still going on shows the screen again", async ({ browser }) => {
+// Opening again with the download still going on asks again (qa/update-screen.md, Flow 2 step 7).
+test("Flow 2 step 7 (opening): opening again with the download still going on shows the screen again", async ({ browser }) => {
   const app = await installedApp(browser);
   try {
     const { page } = app;
@@ -820,7 +817,13 @@ test("Flow 5 step 5 and Flow 13 step 5: a failure on the set (or a font) keeps t
       await page.reload();
       await expect(updateIcon(page)).toBeVisible();
       await expect(page.getByText(/^Descargando \d+ %$/)).toBeVisible();
-      const reached = await percentNow(page);
+      // The bar settles at the percentage the files before the failure give; it then stays there.
+      let reached = await percentNow(page);
+      for (let again = await percentNow(page); ; again = await percentNow(page)) {
+        await page.waitForTimeout(1200);
+        reached = again;
+        if ((await percentNow(page)) === again) break;
+      }
       expect(reached).toBeLessThan(100);
       await page.waitForTimeout(2500);
       expect(await percentNow(page)).toBe(reached);
