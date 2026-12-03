@@ -30,7 +30,7 @@ Out of scope: that the system takes a few openings to apply a new service worker
 - Simulated browser clock (`page.clock`) installed **before** opening the app, in the `America/Argentina/Buenos_Aires` zone; opening includes advancing it until the loading screen is gone, except in the steps that measure that time (`qa/bundled-font.md`, Flow 9). **Screen time**: the seconds count from when the app starts, measured with `page.clock.runFor`.
 - **Phone**: 390x844 px with touch emulation. **Wide**: 1280x800 px. **Light theme** and **Dark theme**: `page.emulateMedia({ colorScheme })`. **Reduced motion**: `page.emulateMedia({ reducedMotion: 'reduce' })`. **Offline**: `browserContext.setOffline(true)`.
 - Create a task: tap **+**, type the title, save. Open the menu: tap **Menú**.
-- **Not covered**: an element is not covered when `document.elementFromPoint` at its four corners (moved one pixel inward) and at its center returns the element or one of its descendants.
+- **Not covered**: an element is not covered when `document.elementFromPoint` at its four corners (moved a fifth of its size inward: a round or rounded corner does not answer at the very corner) and at its center returns the element or one of its descendants.
 
 **Navigation.** There is no navigation bar (`qa/navigation.md`): to go to **Historial**, open the **Menú** (**⋮**) of **Pendientes** and tap the item **Historial**; to go back to **Pendientes**, tap **Volver** in the header of the **Historial**.
 

@@ -34,7 +34,7 @@ const volver = (page: Page) => page.getByRole('button', { name: 'Volver', exact:
 const historialItem = (page: Page) => menu(page).getByRole('menuitem', { name: 'Historial', exact: true });
 const plus = (page: Page) => page.getByRole('button', { name: '+' });
 const notice = (page: Page) => page.getByRole('status').filter({ hasText: /^Completaste/ });
-const MENU_ITEMS = [/Historial/, /Modo mínimo/, /Completadas/, /Pausadas/, /Reprogramar vencidas/];
+const MENU_ITEMS = [/Historial/, /Modo mínimo/, /Completadas/, /Pausadas/, /Reprogramar vencidas/, /Versión/];
 
 /** There is no navigation bar: no region and no link named after the screens. */
 async function noBar(page: Page) {

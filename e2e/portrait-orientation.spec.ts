@@ -13,7 +13,7 @@ import {
 	cleanEmulators
 } from './support';
 import { openStopped, screenName, withoutNotices, textVisible } from './screen-support';
-import { cachesOf, hasVersionWaiting, ORIGIN_VERSIONS, serve, versionWithSameFonts, versionOf } from './versions-support';
+import { cachesOf, createControl, ORIGIN_VERSIONS, serve, toDownload, versionWithSameFonts, versionOf } from './versions-support';
 
 // qa/portrait-orientation.md. This suite exercises the service worker (Flow 5) and the PWA, so it allows it
 // (the others block it). Celular: 360x640 with touch emulation.
@@ -283,12 +283,14 @@ function twoBuilds() {
 	return { fresh, previous };
 }
 
-test('Flow 5: la versión con la orientación vertical llega sola, sin avisos ni preguntas', async ({ browser }) => {
+test('Flow 5: la versión con la orientación vertical llega por la pantalla de actualización, sin otros avisos ni preguntas', async ({ browser }) => {
 	test.setTimeout(180_000);
 	const { fresh, previous } = twoBuilds();
 	const status = { dir: previous };
-	const server = await serve(status);
+	const control = createControl();
+	const server = await serve(status, control);
 	const ctx = await browser.newContext({ baseURL: ORIGIN_VERSIONS, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' });
+	const annotations = await spy(ctx);
 	const seen: string[] = [];
 	ctx.on('dialog', (d) => {
 		seen.push(`dialog: ${d.message()}`);
@@ -296,7 +298,7 @@ test('Flow 5: la versión con la orientación vertical llega sola, sin avisos ni
 	});
 	try {
 		// Step 1: the app installed, controlled by the previous build (without orientation).
-		let page = await ctx.newPage();
+		const page = await ctx.newPage();
 		await enter(page);
 		await water(page);
 		await expect(row(page, 'Regar')).toBeVisible();
@@ -306,40 +308,32 @@ test('Flow 5: la versión con la orientación vertical llega sola, sin avisos ni
 		const before = await page.evaluate((h) => fetch(h).then((r) => r.json()), href!);
 		expect(before.orientation).toBeUndefined();
 
-		// The current build is published and the app is opened again: no notice or prompt.
+		// Step 2: the current build is published (its download held) and the app is opened again: the update
+		// screen appears and no other notice or question; its download finishes and the app restarts by itself.
+		control.hold(toDownload(previous, fresh).filter((p) => p !== '/'));
 		status.dir = fresh;
-		const other = await ctx.newPage();
-		await other.goto('/');
-		await expect(pending(other)).toBeVisible();
+		await page.reload();
+		const screen = page.getByRole('img', { name: 'Actualizando' });
+		await expect(screen).toBeVisible();
+		await expect(page.getByRole('alert')).toHaveCount(0);
+		await expect(page.getByRole('alertdialog')).toHaveCount(0);
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Continuar sin actualizar', exact: true })).toBeVisible();
+		// Step 4: the screen itself does not lock the orientation.
+		await withoutLockOwn(page, annotations);
+		await page.evaluate(() => ((window as unknown as { qaMark: number }).qaMark = 1));
+		control.release();
 		await expect(async () => {
-			expect(await hasVersionWaiting(other)).toBe(true);
+			expect(await page.evaluate(() => (window as unknown as { qaMark?: number }).qaMark)).toBeUndefined();
 		}).toPass();
-		for (const p of [page, other]) {
-			await expect(p.getByText(NOTICE)).toHaveCount(0);
-			await expect(p.getByRole('alert')).toHaveCount(0);
-			await expect(p.getByRole('alertdialog')).toHaveCount(0);
-			await expect(p.getByRole('dialog')).toHaveCount(0);
-		}
-		await other.close();
 
-		// Step 3: the app is closed and reopened; the new service worker takes over with the new manifest.
-		await page.close();
-		await expect(async () => {
-			const attempt = await ctx.newPage();
-			try {
-				await attempt.goto('/');
-				await expect(pending(attempt)).toBeVisible();
-				expect(await cachesOf(attempt)).toEqual([`tareas-hogar-${versionOf(fresh)}`]);
-				expect(await attempt.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-				await verifyManifest(attempt);
-			} finally {
-				await attempt.close();
-			}
-		}).toPass({ timeout: 30_000 });
+		// Step 3: controlled by the new service worker, with the manifest of the current build.
+		await expect(pending(page)).toBeVisible();
+		expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(fresh)}`]);
+		expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+		await verifyManifest(page);
 
 		// The data and the session are intact, and there were no notices or prompts.
-		page = await ctx.newPage();
-		await page.goto('/');
 		await expect(row(page, 'Regar')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Entrar con Google' })).toHaveCount(0);
 		await expect(page.getByText(NOTICE)).toHaveCount(0);

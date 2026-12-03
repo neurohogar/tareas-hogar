@@ -36,9 +36,10 @@ import {
 } from "./screen-support";
 import {
   cachesOf,
-  hasVersionWaiting,
+  createControl,
   ORIGIN_VERSIONS,
   serve,
+  toDownload,
   versionWithSameFonts,
   versionOf,
   versionWithoutFonts,
@@ -132,6 +133,8 @@ async function watchNotices(ctx: BrowserContext): Promise<string[]> {
     const notify = (n: Element) =>
       // The "Sin conexión" strip (§7) belongs to the app; it is not a version or font notice.
       n.textContent?.trim() !== "Sin conexión" &&
+      // The update screen (qa/update-screen.md) is the way a new version arrives: it is not a stray notice.
+      !/Continuar sin actualizar/.test(n.textContent ?? "") &&
       (window as unknown as Record<string, (t: string) => void>).qaAvisoVisto(
         `${n.getAttribute("role") ?? n.tagName}: ${n.textContent}`,
       );
@@ -220,7 +223,8 @@ test("Flow 7: la versión con la fuente llega sola a quien tenía la anterior, s
     versionWithoutFonts,
   );
   const status = { dir: previous };
-  const server = await serve(status);
+  const control = createControl();
+  const server = await serve(status, control);
   const ctx = await versionsContext(browser);
   try {
     // Step 1: the app open with the previous version, without its own fonts.
@@ -239,12 +243,21 @@ test("Flow 7: la versión con la fuente llega sola a quien tenía la anterior, s
     await page.reload();
     await expect(row(page, "Regar")).toBeVisible();
 
-    // The version with the font and its set is published: it installs itself and waits, with the app open.
-    await publish(ctx, status, fresh);
-    await expect(row(page, "Regar")).toBeVisible();
-
-    // Step 2: the app is closed and opened again.
-    const reopened = await reopenWithVersion(ctx, page, fresh);
+    // Step 2: the version with the font and its set is published and the app is opened again: the update
+    // screen shows a size that includes them and, when its download finishes, the app restarts by itself.
+    control.hold(["/fuentes/noto-color-emoji-emoji-400-normal.woff2"]);
+    status.dir = fresh;
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Actualizando" })).toBeVisible();
+    await expect(page.getByText(/^\d+,\d MB$/)).toBeVisible();
+    await page.evaluate(() => ((window as unknown as { qaMark: number }).qaMark = 1));
+    control.release();
+    await expect(async () => {
+      expect(await page.evaluate(() => (window as unknown as { qaMark?: number }).qaMark)).toBeUndefined();
+    }).toPass();
+    const reopened = page;
+    await expect(pending(reopened)).toBeVisible();
+    expect(await cachesOf(reopened)).toEqual([`tareas-hogar-${versionOf(fresh)}`]);
     await distributionIs(
       reopened,
       titleOf(reopened, "Regar"),
@@ -391,17 +404,15 @@ for (const testCase of [
   {
     name: "el juego de emoji",
     steps: "pasos 8 a 10",
-    pattern: NOTO_FILE,
-    withFailure: WATER_ATKINSON_DEVICE,
+    path: "/fuentes/noto-color-emoji-emoji-400-normal.woff2",
   },
   {
     name: "un archivo de fuente",
     steps: "paso 11",
-    pattern: ATKINSON_FILE,
-    withFailure: WATER_SYSTEM_NOTO,
+    path: "/fuentes/atkinson-hyperlegible-next-latin-400-normal.woff2",
   },
 ]) {
-  test(`Flow 8 ${testCase.steps}: la versión nueva se aplica con falla en ${testCase.name}`, async ({
+  test(`Flow 8 ${testCase.steps}: la versión nueva con falla en ${testCase.name} no termina de bajar y se completa al quitarla`, async ({
     browser,
   }) => {
     test.setTimeout(180_000);
@@ -410,10 +421,11 @@ for (const testCase of [
       versionWithoutFonts,
     );
     const status = { dir: previous };
-    const server = await serve(status);
+    const control = createControl();
+    const server = await serve(status, control);
     const ctx = await versionsContext(browser);
     try {
-      // Previous version installed.
+      // Previous version installed (without the fonts).
       const page = await ctx.newPage();
       await enter(page);
       await createWater(page);
@@ -421,27 +433,40 @@ for (const testCase of [
       await controlled(page);
       await expect(row(page, "Regar")).toBeVisible();
       const seen = await watchNotices(ctx);
+      const screen = page.getByRole("img", { name: "Actualizando" });
 
-      // Step 8: it is published with the failure; closing and opening applies the new version.
-      const failure = await networkFailure(ctx, testCase.pattern);
-      await publish(ctx, status, fresh);
-      const reopened = await reopenWithVersion(ctx, page, fresh);
-      await distributionIs(reopened, titleOf(reopened, "Regar"), testCase.withFailure);
-      await expect(screenName(reopened)).toHaveCount(0);
+      // Step 8: it is published with the failure; the update screen stays at the percentage it reached.
+      control.cut([testCase.path]);
+      status.dir = fresh;
+      await page.reload();
+      await expect(screen).toBeVisible();
+      await expect(page.getByText(/^Descargando \d+ %$/)).toBeVisible();
+      await page.waitForTimeout(2500);
+      await expect(screen).toBeVisible();
+      await expect(page.getByRole("button", { name: "Continuar sin actualizar" })).toBeEnabled();
+      // «Continuar sin actualizar»: the earlier version, with the system font and the device emoji.
+      await page.getByRole("button", { name: "Continuar sin actualizar" }).click();
+      await expect(screen).toHaveCount(0);
+      await distributionIs(page, titleOf(page, "Regar"), ([a, n, o]) => a === 0 && n === 0 && o > 0);
       expect(seen).toEqual([]);
 
-      // Step 9: it opens anyway while offline.
+      // Step 9: it opens anyway while offline, with the earlier version.
       await ctx.setOffline(true);
-      await reloadBeforeOfCap(reopened);
-      await distributionIs(reopened, titleOf(reopened, "Regar"), testCase.withFailure);
+      await reloadBeforeOfCap(page);
+      await distributionIs(page, titleOf(page, "Regar"), ([a, n, o]) => a === 0 && n === 0 && o > 0);
 
-      // Step 10: when the failure is removed and the network returns, they arrive by themselves and are also available offline.
-      failure.remove();
+      // Step 10: the failure is removed and the connection returns: opening again, the screen resumes and the app restarts.
+      control.repair([testCase.path]);
       await ctx.setOffline(false);
-      await distributionIs(reopened, titleOf(reopened, "Regar"), WATER_ATKINSON_NOTO);
+      await page.reload();
+      await expect(async () => {
+        expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(fresh)}`]);
+      }).toPass({ timeout: 60_000 });
+      await expect(pending(page)).toBeVisible();
+      await distributionIs(page, titleOf(page, "Regar"), WATER_ATKINSON_NOTO);
       await ctx.setOffline(true);
-      await reloadBeforeOfCap(reopened);
-      await distributionIs(reopened, titleOf(reopened, "Regar"), WATER_ATKINSON_NOTO);
+      await reloadBeforeOfCap(page);
+      await distributionIs(page, titleOf(page, "Regar"), WATER_ATKINSON_NOTO);
       expect(seen).toEqual([]);
     } finally {
       await ctx.close();
@@ -502,7 +527,8 @@ test("Flow 9 pasos 5 y 24: al abrir una versión nueva que no cambia las fuentes
     versionWithSameFonts,
   );
   const status = { dir: fresh };
-  const server = await serve(status);
+  const control = createControl();
+  const server = await serve(status, control);
   const ctx = await versionsContext(browser);
   try {
     const page = await ctx.newPage();
@@ -517,28 +543,28 @@ test("Flow 9 pasos 5 y 24: al abrir una versión nueva que no cambia las fuentes
     ctx.on("request", (r) => {
       if (/\/fuentes\/.*\.woff2/.test(r.url())) requests.push(r.url());
     });
-    await publish(ctx, status, next);
 
-    // Close the app; each opening is measured with the clock stopped until the new version opens.
-    await page.close();
-    await ctx.clock.install({ time: new Date(HOUR) });
-    await ctx.clock.pauseAt(new Date("2026-07-15T08:00:01"));
+    // Step 24: published, opening shows the update screen with a size that does not include the fonts.
+    control.hold(toDownload(fresh, next).filter((p) => p !== "/"));
+    status.dir = next;
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Actualizando" })).toBeVisible();
+    await expect(page.getByText(/^\d+ KB$/)).toBeVisible();
+    await page.evaluate(() => ((window as unknown as { qaMark: number }).qaMark = 1));
+    control.release();
     await expect(async () => {
-      const attempt = await ctx.newPage();
-      try {
-        await attempt.goto("/");
-        const a = new Opening(attempt);
-        await a.toMount(attempt.getByText("Regar"));
-        await a.staysA(0.4);
-        await a.goesA(0.5);
-        expect(await cachesOf(attempt)).toEqual([
-          `tareas-hogar-${versionOf(next)}`,
-        ]);
-        await distributionIs(attempt, titleOf(attempt, "Regar"), WATER_ATKINSON_NOTO);
-      } finally {
-        await attempt.close();
-      }
-    }).toPass({ timeout: 60_000 });
+      expect(await page.evaluate(() => (window as unknown as { qaMark?: number }).qaMark)).toBeUndefined();
+    }).toPass();
+    await expect(pending(page)).toBeVisible();
+    expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(next)}`]);
+
+    // After the restart, each opening is measured with the clock stopped: it goes away at 0.5 s.
+    await ctx.clock.install({ time: new Date(HOUR) });
+    const a = await reloadStopped(page);
+    await a.toMount(page.getByText("Regar"));
+    await a.staysA(0.4);
+    await a.goesA(0.5);
+    await distributionIs(page, titleOf(page, "Regar"), WATER_ATKINSON_NOTO);
     expect(requests).toEqual([]);
   } finally {
     await ctx.close();

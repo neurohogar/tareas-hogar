@@ -16,8 +16,8 @@ export default defineConfig({
 	// Flujo 10 of the PWA rebuilds build/ and leaves the 4173 preview down: it goes in its own project,
 	// which runs after all the others.
 	projects: [
-		{ name: 'ui', testIgnore: /pwa-offline|panel-mobile-offline|bundled-font-offline|portrait-orientation/ },
-		{ name: 'pwa', testMatch: /panel-mobile-offline|pwa-offline|bundled-font-offline|portrait-orientation/, dependencies: ['ui'], workers: 1 }
+		{ name: 'ui', testIgnore: /pwa-offline|panel-mobile-offline|bundled-font-offline|portrait-orientation|update-screen/ },
+		{ name: 'pwa', testMatch: /panel-mobile-offline|pwa-offline|bundled-font-offline|portrait-orientation|update-screen/, dependencies: ['ui'], workers: 1 }
 	],
 	webServer: {
 		command: 'npm run build:qa && npx vite preview --mode qa --host 127.0.0.1 --port 4173 --strictPort',

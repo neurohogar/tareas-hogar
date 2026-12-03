@@ -16,7 +16,7 @@ import {
 	cleanEmulators,
 	arrivesOnServer
 } from './support';
-import { cachesOf, hasVersionWaiting, ORIGIN_VERSIONS, serve, versionOf } from './versions-support';
+import { cachesOf, createControl, ORIGIN_VERSIONS, serve, toDownload, versionOf } from './versions-support';
 
 // This suite exercises the service worker, so it allows it (the others block it).
 test.use({ serviceWorkers: 'allow' });
@@ -391,31 +391,44 @@ test('Flow 10: versión nueva del service worker', async ({ browser }) => {
 	expect(versionOf(v2)).not.toBe(versionOf(v1));
 
 	const status = { dir: v1 };
-	const server = await serve(status);
+	const control = createControl();
+	const server = await serve(status, control);
 	const ctx = await browser.newContext({ baseURL: ORIGIN_VERSIONS, locale: 'es-AR' });
 	try {
-		let page = await ctx.newPage();
+		const page = await ctx.newPage();
 		await enter(page);
 		await oneOff(page, 'Regar');
 		await expect(row(page, 'Regar')).toBeVisible();
 		await controlled(page);
 		expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(v1)}`]);
 
-		// The new build is published; the app is opened again (the previous page stays open).
+		// Step 1: the new build is published (its download held, to see the screen).
+		control.hold(toDownload(v1, v2).filter((p) => p !== '/'));
 		status.dir = v2;
-		const other = await ctx.newPage();
-		await other.goto('/');
-		await expect(pending(other)).toBeVisible();
-		await expect(async () => {
-			expect(await hasVersionWaiting(other)).toBe(true);
-		}).toPass();
-		for (const p of [page, other]) {
-			await expect(p.getByText(/actualiz|nueva versión|recargar/i)).toHaveCount(0);
-			await expect(p.getByRole('alertdialog')).toHaveCount(0);
-		}
-		await other.close();
 
-		// With the previous one open and the new one installed: offline, the two tabs can be navigated.
+		// Step 2: opening the app again shows the update screen and no other notice or question.
+		await page.reload();
+		const screen = page.getByRole('img', { name: 'Actualizando' });
+		await expect(screen).toBeVisible();
+		await expect(page.getByRole('alertdialog')).toHaveCount(0);
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Continuar sin actualizar', exact: true })).toBeVisible();
+		// Its download finishes: the app restarts by itself.
+		await page.evaluate(() => ((window as unknown as { qaMark: number }).qaMark = 1));
+		control.release();
+		await expect(async () => {
+			expect(await page.evaluate(() => (window as unknown as { qaMark?: number }).qaMark)).toBeUndefined();
+		}).toPass();
+		await expect(pending(page)).toBeVisible();
+
+		// Step 3: controlled by the new service worker (the build served), the data and the session intact.
+		expect(await cachesOf(page)).toEqual([`tareas-hogar-${versionOf(v2)}`]);
+		expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+		await expect(row(page, 'Regar')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Entrar con Google' })).toHaveCount(0);
+		await expect(screen).toHaveCount(0);
+
+		// The new version works offline on its two screens.
 		await ctx.setOffline(true);
 		await page.reload();
 		await expect(pending(page)).toBeVisible();
@@ -424,28 +437,7 @@ test('Flow 10: versión nueva del service worker', async ({ browser }) => {
 			await page.reload();
 			await expect(page.getByRole('heading', { name: tab, level: 1 })).toBeVisible();
 		}
-		await expect(page.getByText(/actualiz|nueva versión/i)).toHaveCount(0);
 		await ctx.setOffline(false);
-
-		// All pages are closed and it is opened again: the new service worker takes over.
-		await page.close();
-		await expect(async () => {
-			const fresh = await ctx.newPage();
-			try {
-				await fresh.goto('/');
-				await expect(pending(fresh)).toBeVisible();
-				expect(await cachesOf(fresh)).toEqual([`tareas-hogar-${versionOf(v2)}`]);
-				expect(await fresh.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-				await expect(row(fresh, 'Regar')).toBeVisible();
-				await expect(fresh.getByText(/actualiz|nueva versión/i)).toHaveCount(0);
-			} finally {
-				await fresh.close();
-			}
-		}).toPass({ timeout: 30_000 });
-		page = await ctx.newPage();
-		await page.goto('/');
-		await expect(row(page, 'Regar')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Entrar con Google' })).toHaveCount(0);
 	} finally {
 		await ctx.close();
 		server.close();
