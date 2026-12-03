@@ -98,6 +98,9 @@
 			".metrics/"
 		],
 		"trailer": "",
+		"servers": [
+			{ "port": 4173, "command": "vite preview --mode qa --host 127.0.0.1 --port 4173" }
+		],
 		"failureLines": 60,
 		"vars": {
 			"testCommand": "npx vitest run --no-isolate --project unit --project acceptance src/ tests/hardening/ {{implementedTests}}",
@@ -123,6 +126,7 @@
 				"command": "npm run test:props --silent"
 			},
 			"crapper": {
+				"diagnose": "crap",
 				"command": "~/Work/bdd-pipeline/bdd-pipeline generate --silent && {{tools.crapper}} --threshold 10 --coverage-command '{{coverageCommand}}' src/lib/core"
 			},
 			"dryer": {
