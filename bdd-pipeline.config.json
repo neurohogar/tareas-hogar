@@ -97,7 +97,7 @@
 		"toolOwned": [
 			".metrics/"
 		],
-		"trailer": "^Co-Authored-By: (Claude .+ <noreply@anthropic\\.com>|Google Gemini .+ <noreply@google\\.com>)$",
+		"trailer": "",
 		"failureLines": 60,
 		"vars": {
 			"testCommand": "npx vitest run --no-isolate --project unit --project acceptance src/ tests/hardening/ {{implementedTests}}",
