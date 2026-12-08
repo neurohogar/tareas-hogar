@@ -346,7 +346,12 @@
 			"coreDir": "src/lib/core",
 			"uiDir": "src/lib/ui",
 			"routesDir": "src/routes",
-			"adaptersDir": "src/lib/adapters"
+			"adaptersDir": "src/lib/adapters",
+			"unitCommand": "npm run test:unit",
+			"acceptanceCommand": "npm run acceptance",
+			"acceptanceMutateCommand": "npm run acceptance:mutate",
+			"frameworks": "Firebase o Svelte",
+			"hardeningDir": "tests/hardening"
 		}
 	}
 }
